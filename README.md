@@ -249,7 +249,7 @@ All enclosures are CNC-machined aluminum. The RGB strip runs along the bottom ed
 - [x] Web configuration interface (prototype)
 - [x] HID key mapping with combo parser
 - [x] Profile system with flash storage
-- [ ] Companion app — Deck mode + Config mode (in progress)
+- [x] Companion app — Deck mode + Config mode
 - [ ] Brain PCB layout (KiCad)
 - [ ] Knob+Slider PCB layout
 - [ ] Button Matrix PCB layout
