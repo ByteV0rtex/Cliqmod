@@ -19,51 +19,74 @@ import Foundation
 /// there's no capability that allows it. Since this is a personal utility talking to
 /// your own hardware, not something distributed via the App Store, disable App Sandbox
 /// in Signing & Capabilities rather than trying to work around it.
+///
+/// SECURITY: whatever reaches this over USB serial is executed on this Mac. A
+/// `runAppleScript` payload is arbitrary code (AppleScript can `do shell script`), and on
+/// firmware before 0.5.0 anyone on the brain's WiFi could store or trigger one without
+/// any authentication. So:
+///   - AppleScript only runs when the user has switched it on in the menu (off by default).
+///   - App and Shortcut names are validated before they're handed to a command line tool.
 enum CompanionActionExecutor {
-    static func execute(_ message: CompanionActionMessage) {
+    static let allowAppleScriptKey = "allowAppleScript"
+
+    /// The firmware's action payload buffer holds 63 characters.
+    private static let maxPayloadLength = 63
+
+    /// Returns a short human-readable result for the menu.
+    @discardableResult
+    static func execute(_ message: CompanionActionMessage) -> String {
         switch message.subtype {
         case "openApp":
-            openApp(named: message.payload)
+            guard let name = validatedName(message.payload) else { return "Rejected: invalid app name" }
+            return run("/usr/bin/open", ["-a", name])
         case "runShortcut":
-            runShortcut(named: message.payload)
+            guard let name = validatedName(message.payload) else { return "Rejected: invalid Shortcut name" }
+            return run("/usr/bin/shortcuts", ["run", name])
         case "runAppleScript":
-            runAppleScript(message.payload)
+            guard UserDefaults.standard.bool(forKey: allowAppleScriptKey) else {
+                return "Blocked: AppleScript is turned off (enable it in this menu)"
+            }
+            return runAppleScript(message.payload)
         default:
-            print("[Companion] Unknown subtype: \(message.subtype)")
+            return "Ignored unknown action type"
         }
     }
 
-    private static func openApp(named name: String) {
-        run("/usr/bin/open", ["-a", name])
-    }
-
-    private static func runShortcut(named name: String) {
-        run("/usr/bin/shortcuts", ["run", name])
+    /// App / Shortcut names: printable, bounded, and never starting with "-" so they can't
+    /// be read as a command line option by `open` or `shortcuts`.
+    private static func validatedName(_ raw: String) -> String? {
+        let name = raw.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty,
+              name.count <= maxPayloadLength,
+              !name.hasPrefix("-"),
+              !name.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
+        else { return nil }
+        return name
     }
 
     /// Requires the user to grant Automation permission the first time (standard
-    /// macOS prompt) — the app's Info.plist needs NSAppleEventsUsageDescription set,
-    /// or the prompt won't have an explanation string and may behave inconsistently.
-    private static func runAppleScript(_ source: String) {
+    /// macOS prompt, worded by NSAppleEventsUsageDescription in the target settings).
+    private static func runAppleScript(_ source: String) -> String {
         var error: NSDictionary?
         guard let script = NSAppleScript(source: source) else {
-            print("[Companion] Failed to parse AppleScript")
-            return
+            return "AppleScript didn't compile"
         }
         script.executeAndReturnError(&error)
         if let error {
-            print("[Companion] AppleScript error: \(error)")
+            return "AppleScript error: \(error[NSAppleScript.errorMessage] ?? error)"
         }
+        return "Ran AppleScript"
     }
 
-    private static func run(_ executablePath: String, _ arguments: [String]) {
+    private static func run(_ executablePath: String, _ arguments: [String]) -> String {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: executablePath)
         task.arguments = arguments
         do {
             try task.run()
+            return "Ran \((executablePath as NSString).lastPathComponent) \(arguments.joined(separator: " "))"
         } catch {
-            print("[Companion] Failed to run \(executablePath): \(error)")
+            return "Failed to run \(executablePath): \(error.localizedDescription)"
         }
     }
 }

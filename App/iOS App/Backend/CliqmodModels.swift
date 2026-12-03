@@ -14,17 +14,25 @@ import Foundation
 //  update here first before touching any view code.
 // ============================================================
 
+// NOTE: the project's default actor isolation is MainActor, which would make every
+// synthesized Codable conformance below MainActor-isolated — and they're used from the
+// CliqmodClient actor (a hard error in the Swift 6 language mode). They're plain value
+// types, so they're declared `nonisolated`.
+
 // GET /api/state
-struct CliqmodState: Codable {
+nonisolated struct CliqmodState: Codable {
     let activeProfile: Int
     let firmware: String
+    // False when the brain couldn't mount its flash filesystem — changes then only last
+    // until the next reboot. Optional for firmware older than 0.5.0.
+    let storageOk: Bool?
     let network: NetworkStatus
     let profiles: [Profile]
     let modules: [ModuleInfo]
     let diagnostics: Diagnostics
 }
 
-struct Diagnostics: Codable {
+nonisolated struct Diagnostics: Codable {
     let uptimeMs: Int
     let left: SideDiagnostics
     let right: SideDiagnostics
@@ -34,14 +42,14 @@ struct Diagnostics: Codable {
     let largestFreeBlock: Int?
 }
 
-struct SideDiagnostics: Codable {
+nonisolated struct SideDiagnostics: Codable {
     let busRecoveries: Int       // count since boot — nonzero means the bus locked up and self-recovered
     let lastHeartbeatAgoMs: Int  // time since the last fully-clean ping of this side
     let modulesConnected: Int
-    let powerBudgetMax: Int      // see README: safe ceiling before pogo-pin voltage drop becomes a factor
+    let powerBudgetMax: Int      // module-count ceiling; the real limit is USB current (README "Power budget")
 }
 
-struct NetworkStatus: Codable {
+nonisolated struct NetworkStatus: Codable {
     let mode: String        // "ap" | "sta"
     let connected: Bool
     let ssid: String
@@ -50,17 +58,17 @@ struct NetworkStatus: Codable {
     let lastError: String   // empty string, not null, when there's nothing to report
 }
 
-struct Profile: Codable {
+nonisolated struct Profile: Codable {
     let name: String
     let mappings: [Mapping]
 }
 
 // Only ACTIVE mappings are ever present in this array — the firmware skips inactive
 // slots entirely rather than sending 48 mostly-empty entries per profile.
-struct Mapping: Codable, Identifiable {
+nonisolated struct Mapping: Codable, Identifiable {
     let id: Int
     var label: String
-    let source: String        // human-readable ("Brain Enc Click", "Module 0x10") — display only, don't parse
+    let source: String        // human-readable ("Brain Enc Hold", "Module 0x10") — display only, don't parse
     var srcCode: Int
     var controlId: Int
     var eventType: Int
@@ -72,7 +80,7 @@ struct Mapping: Codable, Identifiable {
     var companionSubtype: String?
 }
 
-struct ModuleInfo: Codable, Identifiable {
+nonisolated struct ModuleInfo: Codable, Identifiable {
     let present: Bool
     let label: String
     let side: String       // "L" | "R"
@@ -81,6 +89,9 @@ struct ModuleInfo: Codable, Identifiable {
     let type: String        // "knob_slider" | "buttons" | "unknown"
     let encValues: [Int]?   // only present for knob_slider modules
     let faderValues: [Int]? // only present for knob_slider modules
+    // Faders are sent to the computer as USB-MIDI CC on channel 1 (not as keystrokes),
+    // one CC number per fader. Only present for knob_slider modules, firmware >= 0.5.0.
+    let faderMidiCC: [Int]?
 
     var id: String { "\(side)\(pos)" }
 }
@@ -88,7 +99,7 @@ struct ModuleInfo: Codable, Identifiable {
 // GET /api/sources — every mappable (source, control, event) combination available
 // right now, given whatever modules are actually connected. Rebuild this list after
 // every rescan or module hot-plug; it's not static.
-struct SourceEntry: Codable, Identifiable, Hashable {
+nonisolated struct SourceEntry: Codable, Identifiable, Hashable {
     let srcCode: Int
     let controlId: Int
     let eventType: Int
@@ -98,7 +109,7 @@ struct SourceEntry: Codable, Identifiable, Hashable {
     var id: String { "\(srcCode)-\(controlId)-\(eventType)" }
 }
 
-struct SourcesResponse: Codable {
+nonisolated struct SourcesResponse: Codable {
     let sources: [SourceEntry]
 }
 
@@ -106,20 +117,24 @@ struct SourcesResponse: Codable {
 //  Request bodies (what the app sends)
 // ============================================================
 
-struct SetProfileRequest: Codable {
+nonisolated struct SetProfileRequest: Codable {
     let index: Int
 }
 
-struct SaveMappingsRequest: Codable {
+nonisolated struct SaveMappingsRequest: Codable {
     let profile: Int
     let mappings: [MappingPayload]
 }
 
-// Note: this intentionally does NOT include `id`, `source`, or `eventTypeLabel` —
-// those are server-derived/display-only. Sending a full replace of a profile's
-// mapping list is how the firmware's POST /api/mappings works; there's no
-// incremental "edit one mapping" endpoint.
-struct MappingPayload: Codable {
+// `source` and `eventTypeLabel` are server-derived/display-only. POST /api/mappings
+// replaces a profile's whole mapping list (there's no "edit one mapping" endpoint).
+//
+// `id` MUST be sent back for existing mappings: it's the mapping's slot on the brain, and
+// the Deck's "fire mapping" buttons refer to mappings by it. Firmware 0.5.0 keeps every
+// mapping that carries a valid id in its slot; new mappings (id nil) fill free slots.
+// (Older firmware ignored it and renumbered everything on each save.)
+nonisolated struct MappingPayload: Codable {
+    var id: Int? = nil
     let label: String
     let keycombo: String     // doubles as the companion payload when isCompanion is true
     let srcCode: Int
@@ -130,19 +145,25 @@ struct MappingPayload: Codable {
     var companionSubtype: String = ""
 }
 
-struct WifiJoinRequest: Codable {
+nonisolated struct WifiJoinRequest: Codable {
     let ssid: String
     let password: String
 }
 
-struct WifiJoinResponse: Codable {
+nonisolated struct WifiJoinResponse: Codable {
     let ok: Bool
     let ip: String?
     let error: String?
 }
 
-struct OkResponse: Codable {
+nonisolated struct OkResponse: Codable {
     let ok: Bool
+}
+
+/// Body of every 4xx/5xx from firmware 0.5.0+: {"ok":false,"error":"..."}.
+nonisolated struct ErrorResponse: Codable {
+    let ok: Bool?
+    let error: String?
 }
 
 // POST /api/trigger — fires an action immediately, bypassing the brain's normal
@@ -151,7 +172,7 @@ struct OkResponse: Codable {
 // brain; keycombo/isString fires a one-off action that was never saved anywhere. A
 // "macro" is just several of these calls in a row with delays between them — no
 // sequence/macro concept exists on the firmware side at all.
-struct TriggerRequest: Codable {
+nonisolated struct TriggerRequest: Codable {
     var mappingId: Int?
     var keycombo: String?
     var isString: Bool?
@@ -248,7 +269,7 @@ extension MacroStep: Codable {
 /// emitting as HID keystrokes. These are things the brain fundamentally cannot do on
 /// its own — launching an app, running a Shortcut — because they need OS-level access.
 /// Raw values match the `subtype` strings in SERIAL_PROTOCOL.md exactly.
-enum CompanionSubtype: String, Codable, CaseIterable, Identifiable {
+nonisolated enum CompanionSubtype: String, Codable, CaseIterable, Identifiable {
     case openApp
     case runShortcut
     case runAppleScript
@@ -301,6 +322,7 @@ enum ButtonAction: Equatable {
         case let (.fireMapping(a, _), .fireMapping(b, _)): return a == b
         case let (.keyCombo(a), .keyCombo(b)): return a == b
         case let (.typeText(a), .typeText(b)): return a == b
+        case let (.macro(a), .macro(b)): return a == b   // was missing: every macro compared unequal
         case let (.switchProfile(a), .switchProfile(b)): return a == b
         case let (.openApp(n1, t1), .openApp(n2, t2)): return n1 == n2 && t1 == t2
         case let (.companion(s1, p1), .companion(s2, p2)): return s1 == s2 && p1 == p2

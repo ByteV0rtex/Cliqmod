@@ -1,8 +1,10 @@
 # Cliqmod Brain ↔ Mac Companion Serial Protocol (v1)
 
-Carried over the same native USB port already used for HID keyboard output — the brain's
-`USB CDC On Boot` setting means that port is already a composite HID + serial device, so
-no new cable or connection is needed.
+Carried over the same native USB port already used for HID keyboard output. With the
+board set to `USB Mode: USB-OTG (TinyUSB)` and `USB CDC On Boot: Enabled`, that port is a
+composite USB device — CDC serial + HID keyboard + USB-MIDI — so no extra cable or
+connection is needed. (The DevKit's *other* USB-C port goes to a USB-UART bridge and does
+not carry this protocol.)
 
 ## Framing
 
@@ -18,7 +20,11 @@ are unaffected and keep printing on the same stream — they just don't start wi
 `CLIQ1|`, so the Mac app's line reader filters on that prefix and ignores everything else
 as plain debug text.
 
-Baud rate: 115200 (already set via `Serial.begin(115200)` in the existing firmware).
+Baud rate: irrelevant. This is a native USB CDC port, so data moves at USB speed whatever
+baud rate the host sets (`Serial.begin(115200)` is just the Arduino convention). The one
+exception: opening the port at **1200 baud** and dropping DTR reboots the brain into its
+USB bootloader (that's how "Upload Mode: USB-OTG CDC" flashes it), so a host app must
+never use 1200.
 
 ## Messages (brain → Mac)
 
@@ -30,8 +36,28 @@ the firmware side with plain Arduino `Serial`, so "have I seen a heartbeat in th
 few seconds" stands in for a connection state.
 
 ```json
-{"type":"heartbeat","firmware":"0.4.0","activeProfile":0,"profileName":"Default"}
+{"type":"heartbeat","firmware":"0.5.0","activeProfile":0,"profileName":"Default"}
 ```
+
+### `device_info` (firmware 0.5.0+)
+
+Sent once at boot and then every ~10 seconds.
+
+```json
+{"type":"device_info","firmware":"0.5.0","mode":"sta","ip":"192.168.1.42",
+ "hostname":"cliqmod.local","apSsid":"Cliqmod","apPassword":"7KQ2MXH4PT","pairingCode":"9RT4WB"}
+```
+
+- `pairingCode` must be sent as the `X-Cliqmod-Token` header on every `/api/...` request
+  (web UI, phone app). Without it the brain answers `401`.
+- `apPassword` is the WPA2 password of the brain's setup access point. It's random per
+  device, generated on first boot. The old shared `cliqmod1` password is gone.
+- `mode` is `"ap"` (setup access point at `ip` = 192.168.4.1) or `"sta"` (joined a home
+  network; reachable at `hostname`).
+
+These are secrets. They're sent here because only someone with physical access to the
+USB cable can read them. The same information is on the brain's display (Menu > WiFi).
+The Mac companion app shows them under **Pairing** in its menu.
 
 ### `companion_action`
 
@@ -47,6 +73,11 @@ physical module event, or from the brain executing a stored mapping via `/api/tr
 - `runShortcut` — `payload` is the Shortcut's name, e.g. `"Focus Mode"`
 - `runAppleScript` — `payload` is literal AppleScript source, e.g.
   `"tell application \"Finder\" to activate"`
+
+The Mac app only runs `runAppleScript` if the user has switched on **Allow AppleScript
+actions** in its menu (off by default). An AppleScript can `do shell script`, so this is
+arbitrary code execution on the Mac. It also refuses app and Shortcut names that start
+with `-` or contain control characters.
 
 `requestId` is a monotonically increasing counter the brain assigns per companion
 action fired. Not used for anything in v1 (fire-and-forget) — reserved so a future
@@ -70,21 +101,37 @@ When `type == ACTION_COMPANION`:
 - `keycode` is unused (0).
 
 This avoids growing the `Mapping`/`HIDAction` struct at all, which matters because its
-size multiplies by `MAX_PROFILES × MAX_MAPPINGS` (8 × 48) in both NVS flash and the JSON
-API responses.
+size multiplies by `MAX_PROFILES × MAX_MAPPINGS` (8 × 48) in flash and in the JSON API
+responses.
 
 `HIDAction.str` was bumped from 20 to 64 characters to comfortably fit app/shortcut
 names and short one-line AppleScript commands — full multi-line scripts still won't fit
 and aren't a v1 goal.
 
-**This changed the `Mapping`/`Profile` struct size, which broke previously-saved
-profiles.** NVS stores these as raw struct bytes, so a device that already had profiles
-saved under the old layout couldn't read them back — `getBytes()` failed against the
-mismatched size and left the zero-initialized struct in place, which surfaced as every
-profile having a blank name.
+### Where profiles are stored (and why not NVS)
 
-The firmware now stamps `PROFILE_SCHEMA_VERSION` (and the actual `sizeof(Profile)`) into
-NVS alongside the data, validates both on load, and falls back to defaults on any
+Profiles are stored as raw struct bytes. `sizeof(Profile)` is 4,388 bytes, so the five
+default profiles are about 21.9 KB. That is more than the whole 20 KB NVS partition, which
+the WiFi driver and PHY calibration also use. Under firmware ≤ 0.4.x, `putBytes()` failed
+silently: profile and mapping changes were never actually written and were lost on every
+reboot. A dump of a real board's NVS contained no profile data at all.
+
+Since 0.5.0 profiles live in a single file, `/profiles.bin`, on **LittleFS** in the
+flash's `spiffs` data partition. That's why the board needs a partition scheme that
+includes one. The file is written to a temp file and renamed, so a power cut mid-save
+keeps the previous copy.
+
+The file starts with a header: magic `CLQP`, `PROFILE_SCHEMA_VERSION`, `sizeof(Profile)`
+and the profile count. Loading validates all of them and falls back to defaults on any
 mismatch. **Bump `PROFILE_SCHEMA_VERSION` whenever the `Profile`, `Mapping`, or
-`HIDAction` layout changes** — that's what makes the reset automatic rather than a
-silent corruption.
+`HIDAction` layout changes.** That's what turns a layout change into a clean reset
+rather than silent corruption.
+
+NVS still holds the small things:
+- the active-profile index (`cliqmod/active`)
+- the obfuscated home-WiFi credentials (`wifi_cfg`)
+- the AP password and pairing code (`security`)
+
+The WiFi driver's own plaintext credential store is disabled (`WiFi.persistent(false)`).
+On first boot after an upgrade, the brain scrubs the plaintext copies older firmware left
+there.

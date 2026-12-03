@@ -12,7 +12,7 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if let state = store.state, state.network.mode != "ap" {
+            if let state = store.state, state.network.mode != "ap", !store.needsPairing {
                 switch store.currentTab {
                 case .deck:
                     DeckView()

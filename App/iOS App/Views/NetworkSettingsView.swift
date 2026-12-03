@@ -97,7 +97,10 @@ struct PairingView: View {
 
     var body: some View {
         Group {
-            if !pastWelcome {
+            if store.needsPairing {
+                // The brain answered but wants its pairing code (firmware 0.5.0+).
+                PairingCodeStepView()
+            } else if !pastWelcome {
                 WelcomeStepView { withAnimation(.easeInOut(duration: 0.4)) { pastWelcome = true } }
             } else if store.state == nil {
                 ConnectingStepView()
@@ -217,10 +220,14 @@ private struct ConnectingStepView: View {
                         Text("Cliqmod").fontWeight(.semibold)
                     }
                     Divider()
-                    HStack {
+                    // Every brain has its own random setup password now (the old shared
+                    // "cliqmod1" was printed in the README, so anyone nearby could join).
+                    HStack(alignment: .top) {
                         Text("Password").foregroundStyle(.secondary)
                         Spacer()
-                        Text("cliqmod1").fontWeight(.semibold)
+                        Text("On the brain's display (Menu > WiFi) or in the Mac companion app")
+                            .font(.footnote)
+                            .multilineTextAlignment(.trailing)
                     }
                 }
                 .padding(16)
@@ -261,6 +268,71 @@ private struct ConnectingStepView: View {
     }
 }
 
+/// Shown whenever the brain rejects our requests with 401. The 6-character code is on
+/// the brain's display (Menu > WiFi, last page), in the Mac companion app's menu, and in
+/// the brain's USB serial log.
+private struct PairingCodeStepView: View {
+    @Environment(CliqmodStore.self) private var store
+    @State private var code = ""
+    @State private var isSubmitting = false
+
+    var body: some View {
+        ZStack {
+            Theme.background.ignoresSafeArea()
+            VStack(spacing: 24) {
+                Spacer()
+                Image(systemName: "lock.shield")
+                    .font(.system(size: 56, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                VStack(spacing: 10) {
+                    Text("Enter Pairing Code").font(.title2.bold())
+                    Text("Find the 6-character code on the brain's display (Menu > WiFi, last page) or in the Cliqmod Mac app's menu. It stops other devices on your network from controlling your computer.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 32)
+
+                TextField("e.g. 7KQ2MX", text: $code)
+                    .font(.title3.monospaced())
+                    .multilineTextAlignment(.center)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .darkField()
+                    .padding(.horizontal, 48)
+                    .onSubmit { submit() }
+
+                if let error = store.pairingError {
+                    Text(error).font(.caption).foregroundStyle(.red)
+                        .multilineTextAlignment(.center).padding(.horizontal, 32)
+                }
+
+                Spacer()
+                Spacer()
+
+                Button(action: submit) {
+                    if isSubmitting { ProgressView().frame(maxWidth: .infinity) }
+                    else { Text("Pair").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6) }
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+                .disabled(code.trimmingCharacters(in: .whitespaces).count < 6 || isSubmitting)
+                .padding(.horizontal, 32)
+                .padding(.bottom, 50)
+            }
+        }
+    }
+
+    private func submit() {
+        guard !isSubmitting else { return }
+        Task {
+            isSubmitting = true
+            await store.submitPairingCode(code)
+            isSubmitting = false
+        }
+    }
+}
+
 private struct CredentialsStepView: View {
     var body: some View {
         ZStack {
@@ -294,6 +366,7 @@ private struct CredentialsStepView: View {
 
 struct NetworkSettingsView: View {
     @Environment(CliqmodStore.self) private var store
+    @State private var forgetError: String?
 
     var body: some View {
         List {
@@ -306,14 +379,10 @@ struct NetworkSettingsView: View {
                     }
                     Section {
                         Button("Forget This Network", role: .destructive) {
-                            Task {
-                                try? await store.client.forgetWifi()
-                                // Brain restarts back into its own setup AP with a fixed
-                                // IP — same reasoning as the join-success switch above.
-                                if let apURL = URL(string: "http://192.168.4.1") {
-                                    await store.client.updateBaseURL(apURL)
-                                }
-                            }
+                            Task { forgetError = await store.forgetWifi() }
+                        }
+                        if let forgetError {
+                            Text(forgetError).font(.caption).foregroundStyle(.red)
                         }
                     }
                 } else {

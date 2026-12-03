@@ -15,6 +15,9 @@ final class SerialConnection {
     private(set) var isConnected = false
     private(set) var lastHeartbeat: HeartbeatMessage?
     private(set) var lastAction: CompanionActionMessage?
+    private(set) var lastActionResult: String?
+    /// Pairing code + setup-AP password, reported by firmware 0.5.0+ over USB.
+    private(set) var deviceInfo: DeviceInfoMessage?
     private(set) var portPath: String?
 
     // Diagnostics — without these, a failed connection is just a silent "searching..."
@@ -45,9 +48,9 @@ final class SerialConnection {
     /// every 2s, so this is comfortably more than one interval.
     private static let probeTimeout: TimeInterval = 5
 
-    private let onCompanionAction: (CompanionActionMessage) -> Void
+    private let onCompanionAction: (CompanionActionMessage) -> String
 
-    init(onCompanionAction: @escaping (CompanionActionMessage) -> Void) {
+    init(onCompanionAction: @escaping (CompanionActionMessage) -> String) {
         self.onCompanionAction = onCompanionAction
     }
 
@@ -55,7 +58,7 @@ final class SerialConnection {
         guard monitorTask == nil else { return }
         monitorTask = Task { [weak self] in
             while !Task.isCancelled {
-                await self?.tick()
+                self?.tick()
                 try? await Task.sleep(for: .seconds(1))
             }
         }
@@ -156,6 +159,12 @@ final class SerialConnection {
         }
 
         switch type {
+        case "device_info":
+            guard let msg = try? JSONDecoder().decode(DeviceInfoMessage.self, from: data) else { return }
+            deviceInfo = msg
+            lastHeartbeatAt = Date()
+            isConnected = true
+            portsAlreadyTried.removeAll()
         case "heartbeat":
             guard let msg = try? JSONDecoder().decode(HeartbeatMessage.self, from: data) else { return }
             lastHeartbeat = msg
@@ -167,7 +176,7 @@ final class SerialConnection {
         case "companion_action":
             guard let msg = try? JSONDecoder().decode(CompanionActionMessage.self, from: data) else { return }
             lastAction = msg
-            onCompanionAction(msg)
+            lastActionResult = onCompanionAction(msg)
         default:
             break
         }

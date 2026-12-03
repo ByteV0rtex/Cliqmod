@@ -128,7 +128,9 @@ struct DiagnosticsView: View {
                                 .font(.caption2)
                         }
                         ForEach(Array(fad.prefix(2).enumerated()), id: \.offset) { i, v in
-                            Label("Fader\(i+1): \(v)", systemImage: "slider.vertical.3")
+                            // Faders go to the computer as USB-MIDI CC, not keystrokes.
+                            let cc = m.faderMidiCC.flatMap { i < $0.count ? " · CC\($0[i])" : nil } ?? ""
+                            Label("Fader\(i+1): \(v)\(cc)", systemImage: "slider.vertical.3")
                                 .font(.caption2)
                         }
                     }

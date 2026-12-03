@@ -12,6 +12,7 @@ struct ConfigView: View {
     @State private var editingMapping: Mapping?
     @State private var isAddingMapping = false
     @State private var isRescanning = false
+    @State private var saveError: String?
 
     var body: some View {
         NavigationStack {
@@ -81,6 +82,12 @@ struct ConfigView: View {
                 }
             }
             .darkListStyle()
+            .alert("Not saved", isPresented: Binding(get: { saveError != nil },
+                                                     set: { if !$0 { saveError = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(saveError ?? "")
+            }
             .sheet(item: $editingMapping) { mapping in
                 if let state = store.state {
                     MappingEditorView(profileIndex: state.activeProfile, existing: mapping) { payload in
@@ -103,6 +110,14 @@ struct ConfigView: View {
 
     @ViewBuilder
     private func profilesSection(state: CliqmodState) -> some View {
+        if state.storageOk == false {
+            Section {
+                Label("The brain can't write to its flash storage — changes will be lost when it restarts.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .font(.footnote)
+            }
+        }
         Section("Profile") {
             Picker("Active Profile", selection: Binding(
                 get: { state.activeProfile },
@@ -171,12 +186,13 @@ struct ConfigView: View {
     // MARK: - Mapping mutations (the API always replaces a profile's whole mapping list)
 
     /// Rebuilds the full payload list for a profile. This has to preserve every field,
-    /// including the companion ones: POST /api/mappings replaces a profile's entire
-    /// mapping list, so anything dropped here is silently erased from every mapping the
-    /// user didn't touch.
+    /// including the companion ones and the `id`: POST /api/mappings replaces a profile's
+    /// entire mapping list, so anything dropped here is silently erased from every mapping
+    /// the user didn't touch — and without the id, the brain would renumber the mappings
+    /// and re-point every Deck button that fires one.
     private func currentPayloads(from mappings: [Mapping]) -> [MappingPayload] {
         mappings.map {
-            MappingPayload(label: $0.label, keycombo: $0.keycombo, srcCode: $0.srcCode,
+            MappingPayload(id: $0.id, label: $0.label, keycombo: $0.keycombo, srcCode: $0.srcCode,
                             controlId: $0.controlId, eventType: $0.eventType, isString: $0.isString,
                             isCompanion: $0.isCompanion ?? false,
                             companionSubtype: $0.companionSubtype ?? "")
@@ -186,26 +202,26 @@ struct ConfigView: View {
     private func addMappingAndSave(_ payload: MappingPayload, profileIndex: Int) async {
         guard let state = store.state else { return }
         var payloads = currentPayloads(from: state.profiles[profileIndex].mappings)
-        payloads.append(payload)
-        try? await store.client.saveMappings(profile: profileIndex, mappings: payloads)
-        await store.refresh()
+        var new = payload
+        new.id = nil                       // let the brain pick a free slot
+        payloads.append(new)
+        saveError = await store.saveMappings(profile: profileIndex, mappings: payloads)
     }
 
     private func replaceMappingAndSave(existingID: Int, with payload: MappingPayload, profileIndex: Int) async {
         guard let state = store.state else { return }
         var payloads = currentPayloads(from: state.profiles[profileIndex].mappings)
         if let idx = state.profiles[profileIndex].mappings.firstIndex(where: { $0.id == existingID }) {
-            payloads[idx] = payload
+            var edited = payload
+            edited.id = existingID         // keep its slot so Deck buttons still point at it
+            payloads[idx] = edited
         }
-        try? await store.client.saveMappings(profile: profileIndex, mappings: payloads)
-        await store.refresh()
+        saveError = await store.saveMappings(profile: profileIndex, mappings: payloads)
     }
 
     private func deleteMappings(at offsets: IndexSet, profileIndex: Int, current: [Mapping]) async {
         var remaining = current
         remaining.remove(atOffsets: offsets)
-        let payloads = currentPayloads(from: remaining)
-        try? await store.client.saveMappings(profile: profileIndex, mappings: payloads)
-        await store.refresh()
+        saveError = await store.saveMappings(profile: profileIndex, mappings: currentPayloads(from: remaining))
     }
 }

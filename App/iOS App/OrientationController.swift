@@ -34,11 +34,13 @@ enum OrientationController {
     static func lock(to mask: UIInterfaceOrientationMask) {
         AppDelegate.orientationLock = mask
         guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene else { return }
-        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { error in
-            // Geometry update can be rejected (e.g. mid-transition) — attemptRotationToDeviceOrientation
-            // below is the fallback nudge for that case, so a failure here isn't fatal.
+        // Tell UIKit the supported set changed BEFORE asking for the rotation, otherwise
+        // the request is checked against the old mask. (Replaces the deprecated
+        // UIViewController.attemptRotationToDeviceOrientation().)
+        scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in
+            // Can be rejected mid-transition; the next lock() call simply tries again.
         }
-        UIViewController.attemptRotationToDeviceOrientation()
     }
 
     static func lockLandscape() { lock(to: .landscape) }

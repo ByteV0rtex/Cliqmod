@@ -43,6 +43,12 @@ final class CliqmodStore {
     private(set) var lastError: String?
     private(set) var isLoading = false
 
+    /// The brain answered but rejected our pairing code (or we don't have one yet).
+    /// That's a reachable device, not a connection problem — RootView shows the
+    /// pairing-code screen instead of the "searching" one.
+    private(set) var needsPairing = false
+    private(set) var pairingError: String?
+
     /// Consecutive failed refresh cycles. Reset to 0 on any success.
     private(set) var consecutiveFailures = 0
     private(set) var lastContact: Date?
@@ -79,8 +85,23 @@ final class CliqmodStore {
     init() {
         let savedHost = UserDefaults.standard.string(forKey: Self.lastWorkingHostKey)
         let startingHost = savedHost ?? Self.candidateHosts[0]
-        self.client = CliqmodClient(baseURL: URL(string: startingHost)!)
+        self.client = CliqmodClient(baseURL: URL(string: startingHost)!, token: PairingKeychain.load())
         loadLayoutsFromDisk()
+    }
+
+    // MARK: - Pairing
+
+    func submitPairingCode(_ raw: String) async {
+        let code = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !code.isEmpty else { return }
+        await client.updateToken(code)
+        pairingError = nil
+        await refresh()
+        if needsPairing {
+            if pairingError == nil { pairingError = "That code didn't work — check the brain's display (Menu > WiFi)." }
+        } else {
+            PairingKeychain.save(code)
+        }
     }
 
     // MARK: - Polling
@@ -151,7 +172,7 @@ final class CliqmodStore {
     }
 
     /// Single attempt against whatever client.baseURL currently is. Returns whether it
-    /// succeeded, so refresh() can decide whether to try the other candidate address.
+    /// reached the brain, so refresh() can decide whether to try the other candidate.
     private func tryFetch() async -> Bool {
         do {
             // Deliberately sequential, NOT `async let` in parallel. The ESP32's
@@ -171,6 +192,21 @@ final class CliqmodStore {
             if sources.isEmpty {
                 sources = (try? await client.fetchSources()) ?? []
             }
+            needsPairing = false
+            return true
+        } catch CliqmodClient.ClientError.unauthorized {
+            needsPairing = true
+            state = nil
+            lastError = nil
+            // Drop a rejected code instead of re-sending it on every poll: each wrong
+            // code counts toward the brain's lockout (10 per minute), which would then
+            // also refuse the correct code once the user types it.
+            await client.updateToken(nil)
+            PairingKeychain.clear()
+            return true            // the brain IS there — it just wants the pairing code
+        } catch CliqmodClient.ClientError.locked {
+            needsPairing = true
+            pairingError = CliqmodClient.ClientError.locked.localizedDescription
             return true
         } catch {
             lastError = "Can't reach Cliqmod — \(error.localizedDescription)"
@@ -185,6 +221,32 @@ final class CliqmodStore {
     }
 
     // MARK: - Actions
+
+    /// POST /api/mappings for one profile. Returns nil on success, or a message to show.
+    /// (Views used to `try?` this, so a rejected or un-persisted save looked like it
+    /// worked until the next refresh quietly reverted it.)
+    func saveMappings(profile: Int, mappings: [MappingPayload]) async -> String? {
+        var message: String?
+        do {
+            try await client.saveMappings(profile: profile, mappings: mappings)
+        } catch {
+            message = "Couldn't save mappings: \(error.localizedDescription)"
+        }
+        await refresh()          // show what the brain actually has now, either way
+        if let message { lastError = message }
+        return message
+    }
+
+    func forgetWifi() async -> String? {
+        do {
+            try await client.forgetWifi()
+            // Brain restarts back into its own setup AP with a fixed IP.
+            if let apURL = URL(string: "http://192.168.4.1") { await client.updateBaseURL(apURL) }
+            return nil
+        } catch {
+            return "Couldn't forget the network: \(error.localizedDescription)"
+        }
+    }
 
     func setActiveProfile(_ index: Int) async {
         do {

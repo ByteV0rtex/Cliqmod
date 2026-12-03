@@ -25,3 +25,18 @@ struct CompanionActionMessage: Codable {
     let subtype: String   // "openApp" | "runShortcut" | "runAppleScript"
     let payload: String
 }
+
+/// Matches SERIAL_PROTOCOL.md — sent at boot and every ~10 s. Carries what the user needs
+/// to pair a phone (the brain's API pairing code) and to join its setup WiFi (the AP
+/// password, unique per brain). It's only sent over USB, i.e. to someone with physical
+/// access, which is what makes it OK to show here.
+struct DeviceInfoMessage: Codable {
+    let type: String
+    let firmware: String
+    let mode: String          // "ap" | "sta"
+    let ip: String
+    let hostname: String
+    let apSsid: String
+    let apPassword: String
+    let pairingCode: String
+}

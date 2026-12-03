@@ -18,8 +18,19 @@ import Foundation
 actor CliqmodClient {
     private(set) var baseURL: URL
 
-    init(baseURL: URL = URL(string: "http://192.168.4.1")!) {
+    /// The brain's 6-character pairing code (shown on its display, in the Mac companion
+    /// app and in the serial log). Firmware 0.5.0+ rejects every /api call without it —
+    /// before that, anything on the same WiFi (or a web page doing DNS rebinding) could
+    /// fire keystrokes and AppleScript on the computer the brain is plugged into.
+    private var token: String?
+
+    init(baseURL: URL = URL(string: "http://192.168.4.1")!, token: String? = nil) {
         self.baseURL = baseURL
+        self.token = token
+    }
+
+    func updateToken(_ newToken: String?) {
+        token = newToken
     }
 
     /// Called when the brain's reachable address changes — e.g. after a successful
@@ -30,9 +41,20 @@ actor CliqmodClient {
         baseURL = newURL
     }
 
-    enum ClientError: Error {
-        case badStatus(Int)
+    enum ClientError: LocalizedError {
+        case unauthorized              // missing / wrong pairing code
+        case locked                    // too many wrong codes — the brain waits 30 s
+        case badStatus(Int, String?)   // any other non-2xx, with the brain's error text
         case decoding(Error)
+
+        var errorDescription: String? {
+            switch self {
+            case .unauthorized:            return "Pairing code required"
+            case .locked:                  return "Too many wrong pairing codes — wait 30 seconds"
+            case .badStatus(let code, let msg): return msg ?? "The brain answered HTTP \(code)"
+            case .decoding:                return "Unexpected response from the brain"
+            }
+        }
     }
 
     /// Short timeouts, deliberately. URLSession.shared defaults to 60s per request,
@@ -99,9 +121,16 @@ actor CliqmodClient {
 
     // MARK: - Low-level helpers
 
+    private func authorized(_ request: URLRequest) -> URLRequest {
+        var r = request
+        if let token, !token.isEmpty { r.setValue(token, forHTTPHeaderField: "X-Cliqmod-Token") }
+        return r
+    }
+
     private func get<T: Decodable>(_ path: String) async throws -> T {
-        let (data, response) = try await session.data(from: baseURL.appendingPathComponent(path))
-        try Self.checkStatus(response)
+        let request = authorized(URLRequest(url: baseURL.appendingPathComponent(path)))
+        let (data, response) = try await session.data(for: request)
+        try Self.checkStatus(response, data: data)
         do { return try JSONDecoder().decode(T.self, from: data) }
         catch { throw ClientError.decoding(error) }
     }
@@ -113,8 +142,8 @@ actor CliqmodClient {
         if let body {
             request.httpBody = try JSONEncoder().encode(body)
         }
-        let (data, response) = try await session.data(for: request)
-        try Self.checkStatus(response)
+        let (data, response) = try await session.data(for: authorized(request))
+        try Self.checkStatus(response, data: data)
         do { return try JSONDecoder().decode(T.self, from: data) }
         catch { throw ClientError.decoding(error) }
     }
@@ -124,13 +153,18 @@ actor CliqmodClient {
         try await post(path, body: Optional<Data>.none)
     }
 
-    private static func checkStatus(_ response: URLResponse) throws {
+    private static func checkStatus(_ response: URLResponse, data: Data) throws {
         guard let http = response as? HTTPURLResponse else { return }
         // /api/wifi/join deliberately returns 200 even on a failed join (the failure is
-        // in the JSON body's `ok`/`error` fields, not the HTTP status), so this only
-        // guards against transport-level failures, not "the join didn't work".
-        guard (200...299).contains(http.statusCode) else {
-            throw ClientError.badStatus(http.statusCode)
+        // in the JSON body's `ok`/`error` fields, not the HTTP status).
+        switch http.statusCode {
+        case 200...299: return
+        case 401:       throw ClientError.unauthorized
+        case 429:       throw ClientError.locked
+        default:
+            // e.g. a 500 from /api/mappings when the change couldn't be written to flash
+            let message = (try? JSONDecoder().decode(ErrorResponse.self, from: data))?.error
+            throw ClientError.badStatus(http.statusCode, message)
         }
     }
 }

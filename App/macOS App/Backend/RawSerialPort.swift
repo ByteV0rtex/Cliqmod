@@ -22,7 +22,12 @@ final class RawSerialPort {
     private var fileDescriptor: Int32 = -1
     private var readSource: DispatchSourceRead?
     private var lineBuffer = Data()
+    private var closedReported = false
     private let queue = DispatchQueue(label: "cliqmod.serial.port")
+
+    /// A line longer than this without a newline is garbage (wrong baud / wrong device);
+    /// drop it instead of buffering forever.
+    private static let maxLineBytes = 8 * 1024
 
     /// Fires on `queue`, not the main thread — hop explicitly if you need MainActor.
     var onLine: ((String) -> Void)?
@@ -31,8 +36,11 @@ final class RawSerialPort {
     @discardableResult
     func open(path: String) -> Bool {
         queue.sync {
-            let fd = Darwin.open(path, O_RDWR | O_NOCTTY)
+            // O_NONBLOCK: a plain blocking open() on a tty can hang waiting for carrier,
+            // and the read source below expects non-blocking reads anyway.
+            let fd = Darwin.open(path, O_RDWR | O_NOCTTY | O_NONBLOCK)
             guard fd >= 0 else { return false }
+            closedReported = false
 
             var options = termios()
             tcgetattr(fd, &options)
@@ -69,12 +77,24 @@ final class RawSerialPort {
         var buffer = [UInt8](repeating: 0, count: 1024)
         let bytesRead = Darwin.read(fileDescriptor, &buffer, buffer.count)
         guard bytesRead > 0 else {
-            if bytesRead == 0 {
+            if bytesRead < 0 && (errno == EAGAIN || errno == EINTR) { return }
+            // EOF or a real error (ENXIO when the brain is unplugged). Bug fix: errors
+            // used to be ignored and EOF reported without stopping the read source,
+            // which keeps firing for a dead descriptor — a 100% CPU spin on this queue
+            // until the main actor got around to closing the port.
+            readSource?.cancel()
+            readSource = nil
+            fileDescriptor = -1
+            if !closedReported {
+                closedReported = true
                 onClosed?()
             }
             return
         }
         lineBuffer.append(Data(buffer[0..<bytesRead]))
+        if lineBuffer.count > Self.maxLineBytes && lineBuffer.firstIndex(of: 0x0A) == nil {
+            lineBuffer.removeAll()
+        }
         while let newlineIndex = lineBuffer.firstIndex(of: 0x0A) {
             let lineData = lineBuffer[..<newlineIndex]
             lineBuffer.removeSubrange(...newlineIndex)
