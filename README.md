@@ -343,7 +343,7 @@ Use at least 4 magnet pairs per face (or larger 10×3 mm discs), keep the gap mi
 
 **Printed prototype case.** Before the aluminum version there's a 3D-printable brain case
 for the breadboard prototype (DevKit, 1602 LCD, KY-040 encoder, two buttons). It's 90 × 90 ×
-48 mm: taller than the final brain because it holds off-the-shelf parts. The model,
+42 mm: taller than the final brain because it holds off-the-shelf parts. The model,
 ready-to-print files, a fit-test coupon and assembly notes are in
 [`Hardware/cad`](Hardware/cad/README.md).
 

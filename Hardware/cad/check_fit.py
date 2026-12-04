@@ -31,14 +31,15 @@ COLORS = {
     "plunger_left": (0.90, 0.32, 0.30), "plunger_right": (0.90, 0.32, 0.30),
     "knob": (0.30, 0.30, 0.33),
     "breadboard": (0.97, 0.97, 0.93), "devkit": (0.16, 0.22, 0.48),
-    "lcd": (0.22, 0.58, 0.32), "ky040": (0.22, 0.42, 0.85), "ky040_nut": (0.72, 0.72, 0.74),
+    "lcd": (0.22, 0.58, 0.32), "lcd_pins": (0.22, 0.58, 0.32), "ky040": (0.22, 0.42, 0.85), "ky040_nut": (0.72, 0.72, 0.74),
     "switch_left": (0.12, 0.12, 0.12), "switch_right": (0.12, 0.12, 0.12),
 }
 
 # Gaps worth knowing about: (a, b, what it means)
 CLEARANCES = [
-    ("lcd", "devkit", "LCD backpack above the DevKit (jumper wires run here)"),
+    ("lcd", "devkit", "LCD backpack above the DevKit (no wires fit in here)"),
     ("ky040", "devkit", "encoder board's bent pins above the DevKit"),
+    ("lcd_pins", "shell", "LCD backpack pins (cut short) to the shell"),
     ("lcd", "ky040", "LCD to encoder board"),
     ("ky040", "bracket_right", "encoder board to a button bracket"),
     ("lcd", "base_plate", "LCD to base plate"),

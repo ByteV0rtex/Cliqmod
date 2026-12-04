@@ -22,9 +22,9 @@ C, MIN, MAX = Align.CENTER, Align.MIN, Align.MAX
 # =============================================================================== overall
 CASE_W = 90.0          # x. Same 90 x 90 footprint as every Cliqmod module (README)
 CASE_D = 90.0          # y
-CASE_H = 48.0          # desk to top surface. Taller than the aluminium brain's 35 mm:
-                       # the prototype holds a breadboard, a 1602 LCD with an I2C
-                       # backpack, and jumper wires. See README.md in this folder.
+CASE_H = 42.0          # desk to top surface. Taller than the aluminium brain's 35 mm:
+                       # the prototype stacks a breadboard + DevKit under a 1602 LCD with
+                       # an I2C backpack. 42 needs flat wiring; see README.md here.
 WALL = 2.4             # side walls: 6 perimeters with a 0.4 mm nozzle
 TOP_T = 2.4            # top plate
 CORNER_R = 4.0         # outside vertical edges

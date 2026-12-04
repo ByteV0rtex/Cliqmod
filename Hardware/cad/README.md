@@ -1,8 +1,8 @@
 # Brain prototype case (3D printed)
 
 A printable case for the brain prototype: an ESP32-S3 DevKit on a half-size breadboard, a
-1602 LCD with an I²C backpack, a KY-040 encoder and two 12×12 tactile buttons. It keeps the
-90 × 90 mm footprint of the real modules, so it lines up with them later.
+1602 LCD with an I²C backpack, a KY-040 encoder and two 12×12 tactile buttons. It's 90 × 90 ×
+42 mm: the same footprint as the real modules, so it lines up with them later.
 
 The model is code ([build123d](https://github.com/gumyr/build123d)). Every dimension is a
 named parameter at the top of `brain_case.py`.
@@ -37,6 +37,15 @@ calipers and change the parameter in `brain_case.py` if it's off by more than ~0
 | `ENC_BUSHING_L` | encoder: threaded part above the body | 7 |
 | `KNOB_SHAFT` | encoder shaft: `"D"` (one flat side) or `"round"` (knurled/splined) | `"D"` |
 | `DK_L` | DevKit length | 69 |
+
+Two more that matter because the case is tight vertically. Measure:
+- the LCD: from the top of its metal bezel down to the lowest point of the backpack (usually
+  the blue contrast pot). The model assumes 21.2 mm.
+- the DevKit, plugged into the breadboard: from the breadboard surface up to the top of the
+  USB-C ports. The model assumes 7.4 mm.
+
+The two must add up to 29 mm or less. If yours come to more, raise `CASE_H` by the
+difference.
 
 ## 2. Print the test coupon (~30 g)
 
@@ -81,7 +90,7 @@ OrcaSlicer.
   - brackets: flat
   - base plate: engraved side down
 
-Rough material use: shell ~70 g, base plate ~20 g, the rest under 10 g.
+Rough material use: shell ~65 g, base plate ~20 g, the rest under 10 g.
 
 ## 4. What else you need
 
@@ -90,7 +99,8 @@ Rough material use: shell ~70 g, base plate ~20 g, the rest under 10 g.
 - 4× M2.5×8 pan head: button brackets
 - 4× stick-on rubber feet up to Ø10 mm
 - an I²C level shifter (BSS138 4-channel or PCA9306) for the LCD. See below.
-- ~20 cm jumper wires, plus some wire to solder to the switch legs
+- a kit of flat breadboard jumper wires (the pre-cut, solid-core kind that lie flat)
+- 22–24 AWG solid-core wire, to solder to the LCD backpack, encoder and switches
 
 These screws go straight into plastic and cut their own thread. Drive them in once, snug,
 and don't crank them.
@@ -99,10 +109,11 @@ and don't crank them.
 
 ![sections](previews/2_sections.png)
 
-1. **Bend the header pins down.**
-   - LCD backpack: its 4 pins point sideways past the LCD's edge, and there's only 2.6 mm
-     of room to the wall. Bend them 90° downward, or solder wires straight on.
-   - KY-040: same, bend its 5 pins down.
+1. **Get the header pins out of the way.** There's no room for jumper plugs on them.
+   - LCD backpack: its 4 pins point sideways past the LCD's edge, toward the wall. Cut them
+     to about 3 mm and solder wires on. Don't bend them down: they'd hit the back-left
+     corner post.
+   - KY-040: bend its 5 pins down and solder wires on. A plug on them would sit on the DevKit.
 2. **LCD:** shell upside down. Drop the LCD's bezel into the pocket around the window and
    screw it to the four standoffs with M2.5×6. The standoffs are 0.3 mm short on purpose, so
    the screws pull the bezel tight against the window. Set the backpack's contrast pot now,
@@ -130,18 +141,18 @@ and don't crank them.
    | Left button | the two legs | GPIO 7 and GND |
    | Right button | the two legs | GPIO 15 and GND |
 
-   Leave the wires long enough to open the case like a clamshell.
-
-   Mind the height under the LCD. A normal jumper plug stands about 15 mm tall in the
-   breadboard, but there's only 6.5 mm between the DevKit and the LCD backpack. GPIO 10/11,
-   5V and GND are at the DevKit's USB end, which is under the LCD. Use flat breadboard wires
-   there, or bend those plugs over. GPIO 4–7 and 15 are at the other end, which has room.
+   At 42 mm there's no room for jumper plugs standing in the breadboard: they're about
+   15 mm tall.
+   - On the breadboard, use the flat jumper wires.
+   - For the parts in the top half (LCD, encoder, switches), solder solid-core wire to
+     them and push the other end straight into the breadboard.
+   - Leave those wires about 15 cm long, so you can open the case like a clamshell.
 7. **Close it:** fold the wires in, lower the base plate in, and fit the four M3×10 from
    below. Rubber feet in the four shallow circles.
 
 ![assembly](previews/3_assembly.png)
 
-## Why 48 mm tall and not the brain's 35 mm
+## Why 42 mm tall and not the brain's 35 mm
 
 The 35 mm in the main README is for the finished brain: a custom PCB and a small OLED. This
 prototype stacks bought parts, measured up from the desk:
@@ -151,13 +162,15 @@ prototype stacks bought parts, measured up from the desk:
 | base plate | 3 |
 | breadboard | 8.5 |
 | DevKit (header plastic, PCB, module) | ~7.4 |
-| gap between the DevKit and the LCD backpack | ~6.5 |
+| gap between the DevKit and the LCD backpack | ~0.5 |
 | LCD backpack (hanging under the LCD) | ~12 |
 | LCD (PCB + bezel, less the 1 mm recess) | ~8.2 |
 | top plate | 2.4 |
 
-That adds up to about 48 mm. `check_fit.py` prints the gaps that are left. The LCD backpack
-is 6.5 mm above the DevKit, which is where the wires go.
+That adds up to 42 mm. The LCD backpack ends up 0.5 mm above the DevKit's USB-C ports,
+which is why only flat wires fit in there. `check_fit.py` prints the gaps that are left.
+For more room, set `CASE_H = 48`: the gap becomes 6.5 mm, and standing jumper plugs fit
+beside the backpack.
 
 ## Options
 

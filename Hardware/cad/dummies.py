@@ -42,9 +42,16 @@ def lcd() -> Part:
         _box(LCD_FRAME_W, LCD_FRAME_D, LCD_FRAME_HEIGHT, at=(0, LCD_CY, Z_LCD_PCB_TOP)),
         _box(56.0, 18.0, 1.6, at=(0, LCD_CY, pcb_bot), align=(C, C, MAX)),          # chip blobs
         _box(42.0, 19.5, 9.5, at=(-13.0, bp_y, pcb_bot - 2.5), align=(C, C, MAX)),  # PCF8574 + pot
-        _box(2.6, 10.2, 8.0, at=(-35.5, bp_y, pcb_bot - 12.0), align=(C, C, MAX)),  # its 4 pins, bent down
     ]
     return _union(parts)
+
+
+def lcd_backpack_pins() -> Part:
+    """The backpack's 4 I2C pins, cut to ~3 mm with wires soldered on. They point at the
+    left wall; bent down instead, they'd hit the back-left corner post."""
+    pcb_bot = Z_LCD_PCB_TOP - 1.6
+    bp_y = LCD_CY + LCD_PCB_D / 2 - 2.5 + 1.5 - 19.5 / 2
+    return _box(3.0, 10.2, 2.5, at=(-35.5, bp_y, pcb_bot - 2.5), align=(C, C, MAX))
 
 
 def ky040() -> Part:
@@ -86,6 +93,7 @@ def all_dummies() -> dict[str, Part]:
         "breadboard": breadboard(),
         "devkit": devkit(),
         "lcd": lcd(),
+        "lcd_pins": lcd_backpack_pins(),
         "ky040": ky040(),
         "ky040_nut": ky040_nut(),
         "switch_left": tact_switch(-1),
