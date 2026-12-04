@@ -1,6 +1,6 @@
 """Fit-test coupon: print this before the brain case.
 
-    .venv/bin/python test_coupon.py       # writes exports/stl/test_coupon.stl and .3mf
+    .venv/bin/python test_coupon.py       # writes exports/test_coupon.stl and .3mf
 
 Every hole that matters for the brain is printed here in several sizes, with its size
 engraved next to it. Try the real part in each one and copy the best size into the
@@ -11,6 +11,7 @@ matching COUPON parameter in brain_case.py:
   M3 3.2 / 3.4       M3_CLEAR_D     M3 screw passes through; countersink for flat heads
   SW 12.1-12.5       SW_POCKET      the 12 x 12 switch body drops in and stays put
   MAG 6.0-6.4        MAGNET_D       6 x 2 mm magnet presses in (glue optional)
+  M2 1.5-1.7         M2_TAP_D       M2 screw self-taps firmly (OLED version)
   M2.5 2.0-2.2       M25_TAP_D      M2.5 screw self-taps firmly without splitting the boss
   M3 2.5-2.7         M3_TAP_D       same for M3
   HS 4.0 / 4.2       (future)       M3 heat-set inserts (most need 4.0-4.2)
@@ -75,15 +76,17 @@ def coupon() -> Part:
 
     # Row 3: 8 mm bosses for self-tapping screws and heat-set inserts
     y = -12.0
-    holes = [("M2.5", 2.0), ("M2.5", 2.1), ("M2.5", 2.2),
+    holes = [("M2", 1.5), ("M2", 1.6), ("M2", 1.7),
+             ("M2.5", 2.0), ("M2.5", 2.1), ("M2.5", 2.2),
              ("M3", 2.5), ("M3", 2.6), ("M3", 2.7), ("HS", 4.0), ("HS", 4.2)]
-    for i, (kind, d) in enumerate(holes):
-        x = -55 + 15.5 * i
-        adds.append(_cyl(8.5, 8.0, at=(x, y, T - 0.01)))
+    pitch = 10.9
+    xs = [-54.5 + pitch * i for i in range(len(holes))]
+    for x, (kind, d) in zip(xs, holes):
+        adds.append(_cyl(8.0, 8.0, at=(x, y, T - 0.01)))
         cuts.append(_cyl(d, 8.0 + 0.01, at=(x, y, T + 0.6)))
         label(f"{d:.1f}", x, y - 8.0)
-    for text, x in (("M2.5 tap", -39.5), ("M3 tap", 7.0), ("insert", 46.0)):
-        label(text, x, y - 13.0)
+    for text, i in (("M2 tap", 1), ("M2.5 tap", 4), ("M3 tap", 7), ("insert", 9.5)):
+        label(text, xs[0] + pitch * i, y - 13.0)
 
     # Row 4: MX switch cutouts in a 1.5 mm section (pocket from the top, so no bridging)
     y = -37.0
@@ -108,12 +111,12 @@ def coupon() -> Part:
 
 if __name__ == "__main__":
     out = Path(__file__).parent / "exports"
-    (out / "stl").mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     c = coupon()
     bb = c.bounding_box()
     print(f"test coupon {bb.size.X:.0f} x {bb.size.Y:.0f} x {bb.size.Z:.1f} mm, valid={c.is_valid}, "
           f"{c.volume / 1000:.1f} cm3")
-    export_stl(c, str(out / "stl" / "test_coupon.stl"), tolerance=0.02, angular_tolerance=0.2)
+    export_stl(c, str(out / "test_coupon.stl"), tolerance=0.02, angular_tolerance=0.2)
     m = Mesher()
     m.add_shape(c, linear_deflection=0.02, angular_deflection=0.2)
     m.write(str(out / "test_coupon.3mf"))

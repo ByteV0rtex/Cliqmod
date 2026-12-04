@@ -342,9 +342,13 @@ Use at least 4 magnet pairs per face (or larger 10×3 mm discs), keep the gap mi
 |iPhone Dock  |~90 × 90 × 100mm  |
 
 **Printed prototype case.** Before the aluminum version there's a 3D-printable brain case
-for the breadboard prototype (DevKit, 1602 LCD, KY-040 encoder, two buttons). It's 90 × 90 ×
-42 mm: taller than the final brain because it holds off-the-shelf parts. The model,
-ready-to-print files, a fit-test coupon and assembly notes are in
+for the breadboard prototype (DevKit, KY-040 encoder, two buttons), in two versions:
+- **LCD:** with the 1602 LCD, 90 × 90 × 42 mm. It's taller than the final brain because
+  the LCD and its backpack hang about 20 mm under the top.
+- **OLED:** with a 1.3" SH1106 SPI OLED, 90 × 90 × 35 mm, the final brain's height. The
+  firmware doesn't drive the OLED yet.
+
+The model, ready-to-print files, a fit-test coupon and assembly notes are in
 [`Hardware/cad`](Hardware/cad/README.md).
 
 -----
