@@ -35,3 +35,6 @@ playground.xcworkspace
 
 # Logs
 *.log
+# CAD (Hardware/cad): local Python env and generated files
+Hardware/cad/.venv/
+Hardware/cad/__pycache__/

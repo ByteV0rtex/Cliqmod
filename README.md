@@ -341,6 +341,12 @@ Use at least 4 magnet pairs per face (or larger 10×3 mm discs), keep the gap mi
 |Button Matrix|~90 × 90 × 25mm   |
 |iPhone Dock  |~90 × 90 × 100mm  |
 
+**Printed prototype case.** Before the aluminum version there's a 3D-printable brain case
+for the breadboard prototype (DevKit, 1602 LCD, KY-040 encoder, two buttons). It's 90 × 90 ×
+48 mm: taller than the final brain because it holds off-the-shelf parts. The model,
+ready-to-print files, a fit-test coupon and assembly notes are in
+[`Hardware/cad`](Hardware/cad/README.md).
+
 -----
 
 ## Prototype wiring (brain)
@@ -371,6 +377,7 @@ The full pin list is at the top of `Firmware/cliqmod_brain_firmware.ino`. Notes:
 - [x] I²C addressing scheme (daisy-chained ADDR — brain side implemented)
 - [x] Fault tolerance design (heartbeat, recovery, hot-plug)
 - [x] Brain prototype (ESP32-S3 + 1602A LCD test build)
+- [x] 3D-printable brain prototype case + fit-test coupon (modelled; first print pending)
 - [x] Web configuration interface (prototype)
 - [x] HID key mapping with combo parser
 - [x] Profile system with flash storage (LittleFS)
