@@ -3,8 +3,13 @@
 //  ESP32-S3 DevKit C — Arduino IDE
 // ============================================================
 //
+//  DISPLAY: set DISPLAY_KIND below to the display this brain has.
+//    DISPLAY_LCD1602     1602A character LCD on an I2C backpack (default)
+//    DISPLAY_SH1106_SPI  1.3" 128x64 OLED, 7-pin SPI module (the final brain's display)
+//
 //  LIBRARIES (install via Library Manager):
-//    - hd44780          by Bill Perry      (tested 1.3.2)
+//    - hd44780          by Bill Perry      (tested 1.3.2)   LCD build only
+//    - U8g2             by oliver          (tested 2.36.19) OLED build only
 //    - ArduinoJson      by Benoit Blanchon (v7.x — tested 7.4.3)
 //    - ESP32 core       by Espressif       (v3.x — tested 3.3.7; includes WiFi,
 //                                           WebServer, LittleFS, USB HID + MIDI)
@@ -48,6 +53,16 @@
 //       bidirectional level shifter (PCA9306 or BSS138 pair) between the 3.3V bus and
 //       the backpack, or at minimum remove the backpack's pull-up resistors.
 //
+//  1.3" OLED, 7-pin SPI (SH1106), DISPLAY_SH1106_SPI only. Five neighbouring pins on
+//  the DevKit's right-hand header; no level shifter needed.
+//    GND → GND
+//    VCC → 3.3V
+//    D0  → GPIO 39  (SCK)
+//    D1  → GPIO 40  (MOSI)
+//    RES → GPIO 2
+//    DC  → GPIO 42
+//    CS  → GPIO 41
+//
 //  Rotary Encoder EC11
 //    CLK → GPIO 4
 //    DT  → GPIO 5
@@ -83,9 +98,23 @@
 //
 // ============================================================
 
+// ── Display choice ───────────────────────────────────────────
+#define DISPLAY_LCD1602    1
+#define DISPLAY_SH1106_SPI 2
+#ifndef DISPLAY_KIND
+#define DISPLAY_KIND DISPLAY_LCD1602   // ← change to DISPLAY_SH1106_SPI for the OLED
+#endif
+
 #include <Wire.h>
+#if DISPLAY_KIND == DISPLAY_LCD1602
 #include <hd44780.h>
 #include <hd44780ioClass/hd44780_I2Cexp.h>
+#elif DISPLAY_KIND == DISPLAY_SH1106_SPI
+#include <SPI.h>
+#include <U8g2lib.h>
+#else
+#error "DISPLAY_KIND must be DISPLAY_LCD1602 or DISPLAY_SH1106_SPI"
+#endif
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <WebServer.h>
@@ -104,9 +133,28 @@
 // ── Version ──────────────────────────────────────────────────
 #define FW_VERSION "0.5.0"
 
-// ── LCD ──────────────────────────────────────────────────────
+// ── Display ──────────────────────────────────────────────────
+// Both displays show the same 16x2 text screens (the OLED draws them as a 16x2 grid).
 #define LCD_COLS 16
 #define LCD_ROWS 2
+
+#if DISPLAY_KIND == DISPLAY_SH1106_SPI
+#define DISPLAY_NAME "OLED"
+#define OLED_SCK   39   // D0
+#define OLED_MOSI  40   // D1
+#define OLED_CS    41
+#define OLED_DC    42
+#define OLED_RES   2
+// U8G2_R0 = the pin header along the top edge of the picture, which is how it sits in
+// the printed case (header toward the back). U8G2_R2 turns the picture upside down.
+#define OLED_ROTATION U8G2_R0
+// The shop calls the module SSD1306 in its title and SH1106 in its spec table; 1.3"
+// modules are almost always SH1106. If the picture sits 2 pixels off to one side with
+// a stripe of noise along the other edge, it's an SSD1306: set this to 1.
+#define OLED_IS_SSD1306 0
+#else
+#define DISPLAY_NAME "LCD"
+#endif
 
 // ── Pins ─────────────────────────────────────────────────────
 #define ENC_CLK    4
@@ -264,9 +312,12 @@ struct Module {
 
 // The ESP32-S3 has two I2C controllers: I2C0 (`Wire`) and I2C1 (`Wire1`). The LCD
 // library (hd44780_I2Cexp) always talks through `Wire`, so the LCD shares the left bus.
+// The OLED is on SPI and leaves both buses to the modules.
 TwoWire       &WireLeft  = Wire;
 TwoWire       &WireRight = Wire1;
+#if DISPLAY_KIND == DISPLAY_LCD1602
 hd44780_I2Cexp lcd;
+#endif               // the OLED build's `lcd` is defined after the custom chars below
 USBHIDKeyboard Keyboard;
 // Faders report ABSOLUTE positions. A keyboard can only send key presses, so there is no
 // way to express "volume = 63%" over keyboard HID — faders are sent as MIDI CC instead,
@@ -289,6 +340,7 @@ unsigned long activeSaveAt      = 0;
 
 // LCD presence — the prototype often runs with no display attached, and every draw
 // call would otherwise be a failed I2C transaction on the (shared) left module bus.
+// (SPI is write-only, so the OLED can't be detected: in that build this is always true.)
 bool          lcdOk          = false;
 unsigned long lastLcdProbe   = 0;
 
@@ -395,6 +447,101 @@ byte charCheck[8] = {0x00,0x01,0x03,0x16,0x1C,0x08,0x00,0x00};
 #define C_FULL  1
 #define C_EMPTY 2
 #define C_CHECK 3
+
+// ============================================================
+//  OLED (DISPLAY_SH1106_SPI only)
+// ============================================================
+//
+// The 1.3" OLED, made to behave like the 16x2 LCD: the draw*() screens below write
+// characters into a 16x2 grid with the same calls they use on the LCD (setCursor, print,
+// write), and show() paints that grid onto the 128x64 panel. 16 columns of an 8-pixel
+// font fill the 128-pixel width exactly. The custom LCD characters (C_RIGHT etc.) are
+// drawn as shapes, sized to the font.
+#if DISPLAY_KIND == DISPLAY_SH1106_SPI
+
+#if OLED_IS_SSD1306
+typedef U8G2_SSD1306_128X64_NONAME_F_4W_HW_SPI OledDriver;
+#else
+typedef U8G2_SH1106_128X64_NONAME_F_4W_HW_SPI OledDriver;
+#endif
+
+#define OLED_FONT   u8g2_font_8x13B_tr   // 8 px wide, ~9 px capitals
+#define OLED_CELL_W 8
+static const uint8_t OLED_BASELINE[LCD_ROWS] = { 21, 52 };   // one row per half
+#define OLED_RULE_Y 31                                         // line between the rows
+
+class OledText : public Print {
+public:
+  OledText() : panel(OLED_ROTATION, OLED_CS, OLED_DC, OLED_RES) { clear(); }
+
+  // Same contract as hd44780's begin(): 0 = ready.
+  int begin(int cols, int rows) {
+    (void)cols; (void)rows;
+    // U8g2 starts the SPI bus itself, either on the S3's default SPI pins (SCK 12,
+    // MOSI 11, MISO 13, SS 10) or with the default MISO 13. GPIO 10-13 are the two module
+    // I2C buses here, so a pin there would knock out a bus. Start SPI first on the OLED's
+    // own pins, with no MISO: the core ignores any later SPI.begin().
+    SPI.begin(OLED_SCK, -1, OLED_MOSI, -1);
+    if (!panel.begin()) return 1;
+    panel.setFont(OLED_FONT);
+    panel.setFontMode(1);
+    return 0;
+  }
+
+  void backlight() {}
+  void createChar(uint8_t, const uint8_t *) {}   // the four symbols are drawn in show()
+  void clear() { memset(grid, ' ', sizeof(grid)); col = row = 0; }
+  void setCursor(int c, int r) { col = c; row = r; }
+
+  size_t write(uint8_t ch) override {
+    if (row >= 0 && row < LCD_ROWS && col >= 0 && col < LCD_COLS) grid[row][col] = ch;
+    col++;                  // like the LCD: anything past column 16 just isn't shown
+    return 1;
+  }
+  // No `using Print::write`: that would make lcd.write(C_RIGHT), i.e. write(0), ambiguous
+  // with write(const char *). hd44780 hides those overloads the same way.
+
+  void show() {
+    panel.clearBuffer();
+    for (int r = 0; r < LCD_ROWS; r++) {
+      int y = OLED_BASELINE[r];
+      for (int c = 0; c < LCD_COLS; c++) {
+        uint8_t ch = grid[r][c];
+        int x = c * OLED_CELL_W;
+        if (ch <= C_CHECK)                 drawSymbol(ch, x, y);
+        else if (ch > ' ' && ch < 0x7F)   panel.drawGlyph(x, y, ch);
+      }
+    }
+    panel.drawHLine(0, OLED_RULE_Y, 128);
+    panel.sendBuffer();
+  }
+
+private:
+  OledDriver panel;
+  char grid[LCD_ROWS][LCD_COLS];
+  int  col = 0, row = 0;
+
+  // x = left edge of the 8 px cell, y = text baseline. Capitals span y-9 .. y-1.
+  void drawSymbol(uint8_t sym, int x, int y) {
+    switch (sym) {
+      case C_RIGHT:                            // ▶ 5 wide, 9 tall
+        for (int i = 0; i < 5; i++) panel.drawVLine(x + 1 + i, y - 9 + i, 9 - 2 * i);
+        break;
+      case C_FULL:  panel.drawBox(x + 1, y - 8, 6, 7);   break;
+      case C_EMPTY: panel.drawFrame(x + 1, y - 8, 6, 7); break;
+      case C_CHECK:                            // ✓ two pixels thick
+        for (int t = 0; t < 2; t++) {
+          panel.drawLine(x,     y - 4 - t, x + 3, y - 1 - t);
+          panel.drawLine(x + 3, y - 1 - t, x + 7, y - 9 - t);
+        }
+        break;
+    }
+  }
+};
+
+OledText lcd;   // named like the LCD so the draw*() screens work on both
+
+#endif  // DISPLAY_SH1106_SPI
 
 // ============================================================
 //  FLASH STORAGE
@@ -1694,7 +1841,7 @@ void probeLcd() {
   lastLcdProbe = millis();
   int st = lcd.begin(LCD_COLS, LCD_ROWS);
   if (st == 0) {
-    Serial.println("[LCD] Ready");
+    Serial.println("[" DISPLAY_NAME "] Ready");
     lcdOk = true;
     reportedMissing = false;
     setupLcdChars();
@@ -1703,7 +1850,7 @@ void probeLcd() {
   } else {
     lcdOk = false;
     if (!reportedMissing) {
-      Serial.printf("[LCD] Not found (hd44780 status %d) - running headless, will keep checking\n", st);
+      Serial.printf("[" DISPLAY_NAME "] Not found (status %d) - running headless, will keep checking\n", st);
       reportedMissing = true;
     }
   }
@@ -1726,9 +1873,8 @@ void updateDisplay() {
     delay(5);
   }
 
-  if (!startupDone) { drawStartup(); return; }
-
-  switch (currentScreen) {
+  if (!startupDone) drawStartup();
+  else switch (currentScreen) {
     case SCR_HOME:           drawHome();          break;
     case SCR_MENU:           drawMenu();          break;
     case SCR_PROFILES:       drawProfiles();      break;
@@ -1738,6 +1884,10 @@ void updateDisplay() {
     case SCR_WIFI:           drawWifi();          break;
     case SCR_ABOUT:          drawAbout();         break;
   }
+
+#if DISPLAY_KIND == DISPLAY_SH1106_SPI
+  lcd.show();   // the LCD shows characters as they're written; the OLED needs a repaint
+#endif
 }
 
 // ============================================================

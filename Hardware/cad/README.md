@@ -7,11 +7,12 @@ differ only in the display and the height:
 
 | Version | Display | Height | Firmware |
 |---|---|---|---|
-| `lcd` | 1602 character LCD + PCF8574 I²C backpack | 42 mm | works today |
-| `oled` | 1.3" 128×64 OLED, 7-pin SPI, SH1106 | 35 mm | **not supported yet** |
+| `lcd` | 1602 character LCD + PCF8574 I²C backpack | 42 mm | the default build |
+| `oled` | 1.3" 128×64 OLED, 7-pin SPI, SH1106 | 35 mm | set `DISPLAY_KIND` to `DISPLAY_SH1106_SPI` |
 
 The OLED is the display the final brain uses, and the OLED case is already the final
-brain's height. Build the LCD version if you want to use the case with today's firmware.
+brain's height. The firmware drives either one: set `DISPLAY_KIND` at the top of
+`Firmware/cliqmod_brain_firmware.ino`. The OLED shows the same 16×2 screens as the LCD.
 
 The model is code ([build123d](https://github.com/gumyr/build123d)). Every dimension is a
 named parameter at the top of `brain_case.py`.
@@ -198,8 +199,8 @@ and don't crank them.
    | VCC / GND | 5V / GND |
    | SDA / SCL | through the level shifter to GPIO 10 / 11 (low side on 3V3) |
 
-   OLED version. The firmware doesn't drive the OLED yet; these are the pins it will use. They
-   sit next to each other on the DevKit's right-hand header and nothing else uses them:
+   OLED version. Build the firmware with `DISPLAY_KIND` set to `DISPLAY_SH1106_SPI`. The
+   pins sit next to each other on the DevKit's right-hand header and nothing else uses them:
 
    | OLED | DevKit |
    |---|---|

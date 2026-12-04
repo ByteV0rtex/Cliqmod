@@ -41,7 +41,7 @@ The RGB strip wraps around the front corners so every exposed face glows. Connec
 
 **Enclosure:** ~90×90×35mm CNC-machined aluminum, square footprint, with an RF window (see [Physical design](#physical-design))  
 **MCU:** ESP32-S3 DevKitC-1 (240MHz dual-core, native USB, WiFi). The DevKitC-1U variant with an external antenna is preferred inside metal.  
-**Display:** 1.3” SH1106 OLED (128×64) over SPI. The prototype uses a 1602A character LCD over I²C.  
+**Display:** 1.3” SH1106 OLED (128×64) over SPI. The prototype runs either that OLED or a 1602A character LCD over I²C: set `DISPLAY_KIND` at the top of the firmware.  
 **Controls:** 1× EC11 rotary encoder with click, 2× tactile buttons  
 **Connectivity:** USB-C (native USB to the host computer: HID keyboard + USB-MIDI + serial), module connectors left and right  
 **Back panel:** USB-C port, WS2812B status LED
@@ -345,8 +345,8 @@ Use at least 4 magnet pairs per face (or larger 10×3 mm discs), keep the gap mi
 for the breadboard prototype (DevKit, KY-040 encoder, two buttons), in two versions:
 - **LCD:** with the 1602 LCD, 90 × 90 × 42 mm. It's taller than the final brain because
   the LCD and its backpack hang about 20 mm under the top.
-- **OLED:** with a 1.3" SH1106 SPI OLED, 90 × 90 × 35 mm, the final brain's height. The
-  firmware doesn't drive the OLED yet.
+- **OLED:** with a 1.3" SH1106 SPI OLED, 90 × 90 × 35 mm, the final brain's height. Build
+  the firmware with `DISPLAY_KIND` set to `DISPLAY_SH1106_SPI`.
 
 The model, ready-to-print files, a fit-test coupon and assembly notes are in
 [`Hardware/cad`](Hardware/cad/README.md).
@@ -358,6 +358,7 @@ The model, ready-to-print files, a fit-test coupon and assembly notes are in
 The full pin list is at the top of `Firmware/cliqmod_brain_firmware.ino`. Notes:
 
 - **Left module bus:** SDA GPIO 10, SCL GPIO 11. The 1602A LCD shares this bus.
+- **OLED (SPI):** D0/SCK GPIO 39, D1/MOSI GPIO 40, CS GPIO 41, DC GPIO 42, RES GPIO 2, VCC 3.3 V. It stays off both I²C buses.
 - **Right module bus:** SDA GPIO 12, SCL GPIO 13.
 - **INT:** GPIO 16 (left), GPIO 17 (right).
 - **ADDR:** GPIO 18 (left), GPIO 21 (right).
@@ -381,6 +382,7 @@ The full pin list is at the top of `Firmware/cliqmod_brain_firmware.ino`. Notes:
 - [x] I²C addressing scheme (daisy-chained ADDR — brain side implemented)
 - [x] Fault tolerance design (heartbeat, recovery, hot-plug)
 - [x] Brain prototype (ESP32-S3 + 1602A LCD test build)
+- [x] 1.3” SH1106 SPI OLED support (same 16×2 screens as the LCD; not yet tried on hardware)
 - [x] 3D-printable brain prototype case + fit-test coupon (modelled; first print pending)
 - [x] Web configuration interface (prototype)
 - [x] HID key mapping with combo parser
@@ -408,7 +410,7 @@ The full pin list is at the top of `Firmware/cliqmod_brain_firmware.ino`. Notes:
 |----------|-----------------------------------------------|
 |Brain MCU |ESP32-S3 DevKitC-1 (-1U for an external antenna), Arduino framework (ESP32 core 3.x)|
 |Module MCU|CH32V003F4P6                                   |
-|Display   |SH1106 OLED 128×64 over SPI (production) / 1602A over I²C (proto)|
+|Display   |SH1106 OLED 128×64 over SPI (production + proto) / 1602A over I²C (proto)|
 |RGB       |WS2812B + 74AHCT1G125 data level shifter, firmware current limit|
 |ADC       |Co-processor’s built-in ADC (fader reading on Knob+Slider). An ADS1115 would add a fixed I²C address per module, and those collide when there are two on a chain.|
 |Bus buffer|TCA4311A / PCA9511A hot-swap buffer per connector port|
