@@ -5,7 +5,9 @@
 //
 //  DISPLAY: set DISPLAY_KIND below to the display this brain has.
 //    DISPLAY_LCD1602     1602A character LCD on an I2C backpack (default)
-//    DISPLAY_SH1106_SPI  1.3" 128x64 OLED, 7-pin SPI module (the final brain's display)
+//    DISPLAY_SH1106_SPI  1.3" 128x64 OLED, 7-pin SPI module (the final brain's display).
+//                        Dims after 1 minute without input and switches off after 10,
+//                        so it doesn't burn in (SCREEN_DIM_MS / SCREEN_OFF_MS).
 //
 //  LIBRARIES (install via Library Manager):
 //    - hd44780          by Bill Perry      (tested 1.3.2)   LCD build only
@@ -152,6 +154,13 @@
 // modules are almost always SH1106. If the picture sits 2 pixels off to one side with
 // a stripe of noise along the other edge, it's an SSD1306: set this to 1.
 #define OLED_IS_SSD1306 0
+// Screen saver. OLEDs burn in: a picture left up for weeks leaves a ghost of itself.
+// With no input for SCREEN_DIM_MS the screen dims; after SCREEN_OFF_MS it switches off
+// and the brain goes back to the home screen. Any input wakes it (see wakeScreen()).
+#define SCREEN_DIM_MS     60000UL    // 1 minute
+#define SCREEN_OFF_MS     600000UL   // 10 minutes
+#define OLED_CONTRAST     0xCF       // U8g2's default for this panel
+#define OLED_CONTRAST_DIM 0x08
 #else
 #define DISPLAY_NAME "LCD"
 #endif
@@ -374,6 +383,11 @@ unsigned long lastDisplayUpdate = 0;
 bool          displayDirty      = true;
 bool          lcdNeedsClear     = false;
 
+// Screen saver (OLED build only, see SCREEN_DIM_MS)
+enum ScreenPower { SCREEN_ON, SCREEN_DIM, SCREEN_OFF };
+ScreenPower   screenPower       = SCREEN_ON;
+unsigned long lastInputAt       = 0;
+
 // Heartbeat
 unsigned long lastHeartbeat = 0;
 unsigned long lastSerialHeartbeat = 0;
@@ -490,6 +504,8 @@ public:
 
   void backlight() {}
   void createChar(uint8_t, const uint8_t *) {}   // the four symbols are drawn in show()
+  void setDim(bool dim) { panel.setContrast(dim ? OLED_CONTRAST_DIM : OLED_CONTRAST); }
+  void setOff(bool off) { isOff = off; panel.setPowerSave(off ? 1 : 0); }
   void clear() { memset(grid, ' ', sizeof(grid)); col = row = 0; }
   void setCursor(int c, int r) { col = c; row = r; }
 
@@ -502,6 +518,7 @@ public:
   // with write(const char *). hd44780 hides those overloads the same way.
 
   void show() {
+    if (isOff) return;      // the grid keeps updating; it's painted again on wake
     panel.clearBuffer();
     for (int r = 0; r < LCD_ROWS; r++) {
       int y = OLED_BASELINE[r];
@@ -520,6 +537,7 @@ private:
   OledDriver panel;
   char grid[LCD_ROWS][LCD_COLS];
   int  col = 0, row = 0;
+  bool isOff = false;
 
   // x = left edge of the 8 px cell, y = text baseline. Capitals span y-9 .. y-1.
   void drawSymbol(uint8_t sym, int x, int y) {
@@ -1440,6 +1458,7 @@ void pollModuleData(TwoWire &bus, Module *mods) {
     int8_t  delta    = (int8_t)bus.read();
     uint8_t value    = bus.read();
     if (evtType == 0) continue;
+    wakeScreen();   // module controls always act; this just lights the screen up
 
     uint8_t fireEvt = evtType;  // what we actually match mappings against
 
@@ -1472,6 +1491,41 @@ void IRAM_ATTR onIntRight() { intRightFlag = true; }
 // ============================================================
 //  INPUT
 // ============================================================
+
+// Every physical input calls this. It restarts the screen saver's clock, and brings a
+// dimmed or switched-off OLED back. Returns true if the screen was OFF: the brain's
+// encoder then does nothing else, because on a dark screen you can't see which profile a
+// turn picks or which menu a click opens. The buttons and module controls are shortcut
+// keys, so they always do their job and ignore the return value.
+bool wakeScreen() {
+  lastInputAt = millis();
+#if DISPLAY_KIND == DISPLAY_SH1106_SPI
+  if (screenPower == SCREEN_ON) return false;
+  bool wasOff = (screenPower == SCREEN_OFF);
+  if (wasOff) lcd.setOff(false);
+  lcd.setDim(false);
+  screenPower  = SCREEN_ON;
+  displayDirty = true;
+  return wasOff;
+#else
+  return false;           // the LCD doesn't burn in; it stays on
+#endif
+}
+
+void updateScreenSaver() {
+#if DISPLAY_KIND == DISPLAY_SH1106_SPI
+  if (!startupDone || !lcdOk) return;
+  unsigned long idle = millis() - lastInputAt;
+  if (screenPower == SCREEN_ON && idle > SCREEN_DIM_MS) {
+    lcd.setDim(true);
+    screenPower = SCREEN_DIM;
+  } else if (screenPower == SCREEN_DIM && idle > SCREEN_OFF_MS) {
+    lcd.setOff(true);
+    screenPower = SCREEN_OFF;
+    if (currentScreen != SCR_HOME) goToScreen(SCR_HOME);   // wake up on the home screen
+  }
+#endif
+}
 
 // Shared by both the encoder and the right-button "next" action so navigation bounds
 // are always screen-aware. Previously the right button used a hardcoded max of 20
@@ -1527,7 +1581,7 @@ void readEncoder() {
     bool ccw = (state == 0b01);
 
     if (cw || ccw) {
-      navigateScreen(cw ? 1 : -1);
+      if (!wakeScreen()) navigateScreen(cw ? 1 : -1);   // first turn on a dark screen only wakes it
     }
   }
   lastState = state;
@@ -1551,7 +1605,9 @@ void readButtons() {
     if (encRaw != encBtnState) {
       encBtnState = encRaw;
       if (encBtnState) {
-        encLongFired = false;
+        // A press that only wakes the screen is marked as used up, so neither its
+        // release (short click) nor holding it (long press) does anything else.
+        encLongFired = wakeScreen();
       } else {
         if (!encLongFired) {
           // Short click — context action
@@ -1600,6 +1656,7 @@ void readButtons() {
   if ((now - btnLTime) > DEBOUNCE_MS && lRaw != btnLState) {
     btnLState = lRaw;
     if (btnLState) {
+      wakeScreen();
       if (currentScreen == SCR_HOME) {
         // Short click on home fires left button macro
         fireMappingForSource(SRC_BRAIN_BTN_LEFT, 0, 0);
@@ -1615,6 +1672,7 @@ void readButtons() {
   if ((now - btnRTime) > DEBOUNCE_MS && rRaw != btnRState) {
     btnRState = rRaw;
     if (btnRState) {
+      wakeScreen();
       if (currentScreen == SCR_HOME) {
         // Short click on home fires right button macro
         fireMappingForSource(SRC_BRAIN_BTN_RIGHT, 0, 0);
@@ -2977,5 +3035,6 @@ void loop() {
   }
 
   // Display
+  updateScreenSaver();
   updateDisplay();
 }

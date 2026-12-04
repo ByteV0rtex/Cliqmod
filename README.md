@@ -41,7 +41,7 @@ The RGB strip wraps around the front corners so every exposed face glows. Connec
 
 **Enclosure:** ~90×90×35mm CNC-machined aluminum, square footprint, with an RF window (see [Physical design](#physical-design))  
 **MCU:** ESP32-S3 DevKitC-1 (240MHz dual-core, native USB, WiFi). The DevKitC-1U variant with an external antenna is preferred inside metal.  
-**Display:** 1.3” SH1106 OLED (128×64) over SPI. The prototype runs either that OLED or a 1602A character LCD over I²C: set `DISPLAY_KIND` at the top of the firmware.  
+**Display:** 1.3” SH1106 OLED (128×64) over SPI. The prototype runs either that OLED or a 1602A character LCD over I²C: set `DISPLAY_KIND` at the top of the firmware. The OLED dims after a minute without input and switches off after ten, so it doesn’t burn in. On a dark screen the encoder’s first turn or press only wakes it; the buttons and module controls always act.  
 **Controls:** 1× EC11 rotary encoder with click, 2× tactile buttons  
 **Connectivity:** USB-C (native USB to the host computer: HID keyboard + USB-MIDI + serial), module connectors left and right  
 **Back panel:** USB-C port, WS2812B status LED
