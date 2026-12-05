@@ -25,13 +25,20 @@ Every module in the Cliqmod ecosystem shares the same physical and electrical in
 
 - a 7-contact connector on each side: spring-loaded P75 pogo pins on the **right** face, flat gold target pads on the **left** face (see [Module connector](#module-connector-7-pin-pogo))
 - neodymium magnets for alignment and hold
-- a **CH32V003F4P6** co-processor
-- a low-dropout 3.3 V regulator
+- an **RP2040-Zero** co-processor board (Waveshare: RP2040, USB-C, 2 MB flash, 23.5 × 18 mm), which also makes the module’s 3.3 V
 - WS2812B RGB LEDs running along the bottom edge of the enclosure behind a frosted acrylic diffuser
 
 The RGB strip wraps around the front corners so every exposed face glows. Connected sides are flush and hidden — only the outer edges light up. Each module controls its own LEDs independently.
 
-> **Why not an ATtiny85?** It has only 6 GPIO, one of which is RESET. A module needs SDA, SCL, INT, two ADDR lines and RGB before it reads a single control, which is already all six. A Knob+Slider needs 8 more inputs (2 encoders, 2 clicks, 2 fader ADC channels). The CH32V003F4P6 has 18 GPIO, hardware I²C, an 8-channel ADC, and costs about the same.
+> **Why the RP2040-Zero?** A module needs SDA, SCL, INT, two ADDR lines and an LED output before it reads a single control, and a Knob+Slider adds six encoder pins and two fader ADC channels. The RP2040-Zero has:
+>
+> - 20 GPIO on its edge, hardware I²C, 4 ADC inputs, and PIO to drive the LEDs
+> - easy buying: hobby shops stock it widely
+> - programming over its own USB-C, with no extra programmer
+> - the same Arduino core as the [Pico 2 module simulator](Firmware/Pico/README.md), so the module firmware grows out of that code
+> - edge pads that solder flat onto a carrier board, so the first module PCBs need no fine-pitch chip soldering
+>
+> An earlier plan used the CH32V003F4P6. It’s far cheaper and draws less power, but it’s hard to buy locally and needs a WCH-LinkE programmer. A bare RP2040 (or that chip) can come back once the design is proven.
 
 -----
 
@@ -228,7 +235,7 @@ Event types:
 
 |Pin|Signal|Notes|
 |---|------|-----|
-|1  |VCC 5V|Regulated to 3.3V on each module by a low-dropout LDO (≤ 300 mV dropout)|
+|1  |VCC 5V|Each module makes its own 3.3 V from it (the RP2040-Zero’s on-board regulator; see **Regulator** below)|
 |2  |GND   |Use a longer pogo pin for GND so ground makes contact first when a module snaps on|
 |3  |SDA   |Passes straight through. Pull-ups are in the brain only (both sides of its port buffer).|
 |4  |SCL   |Same as SDA|
@@ -236,7 +243,7 @@ Event types:
 |6  |RGB   |Reserved. Each module drives its own LEDs locally. Using this contact as a second VCC halves the supply resistance.|
 |7  |ADDR  |Daisy-chained, **not** passed through (see [I²C addressing](#i2c-addressing))|
 
-**Regulator.** An AMS1117 needs ~1.1–1.3 V of headroom. USB VBUS can legally sag to 4.75 V at the host, and a few pogo hops lose a bit more, which leaves an AMS1117 at the edge of regulation. Use an LDO with ≤ 300 mV dropout instead (AP2112K-3.3, XC6220 or similar).
+**Regulator.** An AMS1117 needs ~1.1–1.3 V of headroom. USB VBUS can legally sag to 4.75 V at the host, and a few pogo hops lose a bit more, which leaves an AMS1117 at the edge of regulation. Use an LDO with ≤ 300 mV dropout instead (AP2112K-3.3, XC6220 or similar). The RP2040-Zero brings its own regulator. Check its dropout against this before the first module PCB; the schematic is on Waveshare’s wiki.
 
 **LED data level.** A WS2812B powered from 5 V needs ≥ 0.7 × VDD = 3.5 V on its data input, and a 3.3 V co-processor can’t provide that. Put a 74AHCT1G125 (5 V-powered, TTL input) between the co-processor and the first LED.
 
@@ -245,8 +252,9 @@ Event types:
 - USB 2.0 guarantees **500 mA**.
 - A USB-C host may advertise 1.5 A or 3 A, but the brain needs a CC-sensing chip to know it’s allowed to draw that.
 - One WS2812B at full white draws ~60 mA, so twenty of them is 1.2 A.
+- Each module’s RP2040 draws roughly 10–25 mA, depending on its clock speed. Six modules can take ~150 mA before a single LED is lit. Run them at a lower clock to save power.
 
-“Full brightness on several modules” isn’t possible on USB power. The firmware must enforce a **global LED current limit** (scale brightness so the LEDs total ≤ ~250 mA on a 500 mA port). Pogo-pin resistance (tens of mΩ per contact) is a minor effect by comparison. The iPhone Dock’s charging variant has its own USB-C supply and doesn’t count.
+“Full brightness on several modules” isn’t possible on USB power. The firmware must enforce a **global LED current limit** that leaves room for the brain and the modules’ own draw (on a 500 mA port, the LEDs get ~250 mA at most, less with a full chain). Pogo-pin resistance (tens of mΩ per contact) is a minor effect by comparison. The iPhone Dock’s charging variant has its own USB-C supply and doesn’t count.
 
 -----
 
@@ -396,13 +404,14 @@ A Raspberry Pi Pico 2 can stand in for one or two modules on a brain port. It co
 - [x] Pairing code + per-device setup password
 - [x] Companion app — Deck mode + Config mode
 - [x] Mac companion menu-bar app (open app / Shortcut / AppleScript)
+- [x] Pico 2 module simulator for testing the brain (compiles; not yet run on hardware)
 - [ ] QR-code pairing on the OLED
 - [ ] Global LED current limiting
 - [ ] Brain PCB layout (KiCad)
 - [ ] Knob+Slider PCB layout
 - [ ] Button Matrix PCB layout
 - [ ] iPhone Dock design (Qi coil placement, NFC window, presence sensor, independent power input)
-- [ ] Module co-processor firmware (CH32V003)
+- [ ] Module firmware (RP2040-Zero, growing out of the Pico 2 simulator)
 - [ ] CNC enclosure drawings (Fusion 360)
 - [ ] Full prototype build
 
@@ -413,13 +422,13 @@ A Raspberry Pi Pico 2 can stand in for one or two modules on a brain port. It co
 |Layer     |Technology                                     |
 |----------|-----------------------------------------------|
 |Brain MCU |ESP32-S3 DevKitC-1 (-1U for an external antenna), Arduino framework (ESP32 core 3.x)|
-|Module MCU|CH32V003F4P6                                   |
+|Module MCU|RP2040-Zero (Waveshare), Arduino framework (arduino-pico core)|
 |Display   |SH1106 OLED 128×64 over SPI (production + proto) / 1602A over I²C (proto)|
 |RGB       |WS2812B + 74AHCT1G125 data level shifter, firmware current limit|
 |ADC       |Co-processor’s built-in ADC (fader reading on Knob+Slider). An ADS1115 would add a fixed I²C address per module, and those collide when there are two on a chain.|
 |Bus buffer|TCA4311A / PCA9511A hot-swap buffer per connector port|
 |Key matrix|4×4 diode matrix scanned by the co-processor (Button Matrix)|
-|Power reg |Low-dropout 3.3V LDO per module (AP2112K-3.3 or similar)|
+|Power reg |The RP2040-Zero’s on-board 3.3 V regulator (dropout still to be checked against the 4.75 V worst case)|
 |Charging  |Qi wireless TX coil + IC (iPhone Dock, charging variant only — own back-panel USB-C supply)|
 |NFC       |NTAG213/215 (iPhone Dock app launch), placed outside the Qi coil|
 |USB       |ESP32-S3 native USB (no bridge chip): HID keyboard + USB-MIDI + CDC serial|
