@@ -35,7 +35,7 @@ The RGB strip wraps around the front corners so every exposed face glows. Connec
 > - 20 GPIO on its edge, hardware I²C, 4 ADC inputs, and PIO to drive the LEDs
 > - easy buying: hobby shops stock it widely
 > - programming over its own USB-C, with no extra programmer
-> - the same Arduino core as the [Pico 2 module simulator](Firmware/Pico/README.md), so the module firmware grows out of that code
+> - the same Arduino core as the [Pico 2 module simulator](Firmware/Pico/README.md), so the module firmware ([`Firmware/Fader`](Firmware/Fader/README.md), [`Firmware/Buttons`](Firmware/Buttons/README.md)) grew out of that code
 > - edge pads that solder flat onto a carrier board, so the first module PCBs need no fine-pitch chip soldering
 >
 > An earlier plan used the CH32V003F4P6. It’s far cheaper and draws less power, but it’s hard to buy locally and needs a WCH-LinkE programmer. A bare RP2040 (or that chip) can come back once the design is proven.
@@ -405,13 +405,13 @@ A Raspberry Pi Pico 2 can stand in for one or two modules on a brain port. It co
 - [x] Companion app — Deck mode + Config mode
 - [x] Mac companion menu-bar app (open app / Shortcut / AppleScript)
 - [x] Pico 2 module simulator for testing the brain (compiles; not yet run on hardware)
+- [x] Module firmware for the Knob+Slider and Button Matrix (RP2040-Zero; compiles, not yet run on hardware)
 - [ ] QR-code pairing on the OLED
 - [ ] Global LED current limiting
 - [ ] Brain PCB layout (KiCad)
 - [ ] Knob+Slider PCB layout
 - [ ] Button Matrix PCB layout
 - [ ] iPhone Dock design (Qi coil placement, NFC window, presence sensor, independent power input)
-- [ ] Module firmware (RP2040-Zero, growing out of the Pico 2 simulator)
 - [ ] CNC enclosure drawings (Fusion 360)
 - [ ] Full prototype build
 
