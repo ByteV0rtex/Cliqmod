@@ -12,7 +12,7 @@ differ only in the display and the height:
 
 The OLED is the display the final brain uses, and the OLED case is already the final
 brain's height. The firmware drives either one: set `DISPLAY_KIND` at the top of
-`Firmware/cliqmod_brain_firmware.ino`. The OLED shows the same 16×2 screens as the LCD.
+`Firmware/Brain/Brain.ino`. The OLED shows the same 16×2 screens as the LCD.
 
 The model is code ([build123d](https://github.com/gumyr/build123d)). Every dimension is a
 named parameter at the top of `brain_case.py`.
@@ -183,7 +183,7 @@ and don't crank them.
    - Plug in the DevKit with its USB-C end toward the back, level with the breadboard's end.
      The USB-C ports then sit in the back opening once it's closed.
    - LCD version: put the level shifter on the breadboard too.
-6. **Wire it.** The controls (pins from the top of `Firmware/cliqmod_brain_firmware.ino`):
+6. **Wire it.** The controls (pins from the top of `Firmware/Brain/Brain.ino`):
 
    | Part | Pin | DevKit |
    |---|---|---|

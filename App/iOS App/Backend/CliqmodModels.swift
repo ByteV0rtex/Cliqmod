@@ -10,7 +10,7 @@ import Foundation
 // ============================================================
 //  These mirror the firmware's actual JSON output 1:1 — field names,
 //  types, and optionality all match buildStateJson() / buildSourcesJson()
-//  in cliqmod_brain_firmware.ino. If the firmware's schema changes,
+//  in Firmware/Brain/Brain.ino. If the firmware's schema changes,
 //  update here first before touching any view code.
 // ============================================================
 

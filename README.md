@@ -355,7 +355,7 @@ The model, ready-to-print files, a fit-test coupon and assembly notes are in
 
 ## Prototype wiring (brain)
 
-The full pin list is at the top of `Firmware/cliqmod_brain_firmware.ino`. Notes:
+The full pin list is at the top of `Firmware/Brain/Brain.ino`. Notes:
 
 - **Left module bus:** SDA GPIO 10, SCL GPIO 11. The 1602A LCD shares this bus.
 - **OLED (SPI):** D0/SCK GPIO 39, D1/MOSI GPIO 40, CS GPIO 41, DC GPIO 42, RES GPIO 2, VCC 3.3 V. It stays off both I²C buses.
@@ -372,6 +372,10 @@ The full pin list is at the top of `Firmware/cliqmod_brain_firmware.ino`. Notes:
   - Upload Mode: USB-OTG CDC
   - Partition Scheme: any scheme that includes a SPIFFS/LittleFS data partition (e.g. Default 4MB with spiffs)
 - **USB device name.** The computer lists the brain (and its MIDI port) as “ESP32S3_DEV”. Renaming it needs the `USB_PRODUCT` define at build time.
+
+### Testing without modules
+
+A Raspberry Pi Pico 2 can stand in for one or two modules on a brain port. It covers addressing, events, INT and hot-plug. The sketch, wiring diagram and a step-by-step test plan are in [`Firmware/Pico`](Firmware/Pico/README.md).
 
 -----
 

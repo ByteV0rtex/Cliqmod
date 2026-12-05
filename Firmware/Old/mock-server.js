@@ -19,7 +19,7 @@ const path = require('path');
 
 function loadFirmwareHtml() {
   try {
-    const ino = fs.readFileSync(path.join(__dirname, '..', 'cliqmod_brain_firmware.ino'), 'utf8');
+    const ino = fs.readFileSync(path.join(__dirname, '..', 'Brain', 'Brain.ino'), 'utf8');
     const m = ino.match(/R"rawhtml\(([\s\S]*?)\)rawhtml"/);
     return m ? m[1] : null;
   } catch (e) {
@@ -212,7 +212,7 @@ const server = http.createServer(async (req, res) => {
     // page can be developed against the mock too.
     const html = loadFirmwareHtml();
     res.writeHead(html ? 200 : 404, { 'Content-Type': html ? 'text/html' : 'text/plain' });
-    res.end(html || 'Could not find HTML_INDEX in ../cliqmod_brain_firmware.ino\n');
+    res.end(html || 'Could not find HTML_INDEX in ../Brain/Brain.ino\n');
     return;
   }
   if (!url.startsWith('/api/')) { sendError(res, 404, 'not found'); return; }
