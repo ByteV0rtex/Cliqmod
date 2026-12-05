@@ -1,10 +1,10 @@
-"""Fit-test coupon: print this before the brain case.
+"""Fit-test coupon: print this before any of the cases.
 
     .venv/bin/python test_coupon.py       # writes exports/test_coupon.stl and .3mf
 
 Every hole that matters for the brain is printed here in several sizes, with its size
 engraved next to it. Try the real part in each one and copy the best size into the
-matching COUPON parameter in brain_case.py:
+matching COUPON parameter: brain_case.py, or module_case.py for MX and KEY.
 
   EC11 7.0-7.8       ENC_HOLE_D     the encoder's M7 bushing should slide in without play
   BTN 9.4-9.8        BTN_HOLE_D     a printed plunger cap (9.0) should drop through freely
@@ -15,7 +15,9 @@ matching COUPON parameter in brain_case.py:
   M2.5 2.0-2.2       M25_TAP_D      M2.5 screw self-taps firmly without splitting the boss
   M3 2.5-2.7         M3_TAP_D       same for M3
   HS 4.0 / 4.2       (future)       M3 heat-set inserts (most need 4.0-4.2)
-  MX 13.9-14.2       (future)       MX switches clip into the 1.5 mm section (button matrix)
+  MX 13.9-14.2       MX_CUT         MX switch clips into the 1.5 mm section and doesn't wobble
+  KEY 1.30-1.45      KEY_CROSS_W    keycap stem: push a switch's stem in. It should take a firm
+                                    push, not wobble or drop off, and still pull off by hand
 
 The plate is 2.4 mm thick, the same as the case walls and top.
 """
@@ -26,8 +28,9 @@ from pathlib import Path
 from build123d import *
 
 from brain_case import _box, _cyl, _engrave, C, MAX
+import module_case as mc
 
-W, D, T = 130.0, 104.0, 2.4
+W, D, T = 130.0, 114.0, 2.4
 FONT = 3.4
 LABEL_DEPTH = 0.4
 PAD = 0.8                  # raised pads where a pocket needs more depth than 2.4 mm
@@ -95,8 +98,20 @@ def coupon() -> Part:
         cuts.append(_box(18.4, 18.4, T, at=(x, y, 1.5)))
         cuts.append(_box(s, s, T + 2, at=(x, y, -1)))
         label(f"{s:.1f}", x, y - 11.6)
-    label("MX", 30.0, y + 3.0)
-    label("cliqmod fit test v1", 42.0, y - 4.0)
+    label("MX", -21.4, y - 16.5)
+
+    # Row 4, right: keycap stems, printed the way the keycap prints (socket opening up).
+    # The 5.5 mm stem stands on a collar so it doesn't snap off the plate.
+    for i, w in enumerate((1.30, 1.35, 1.40, 1.45)):
+        x, ys = 24.0 + 10.0 * i, y + 5.0
+        stem_h = mc.KEY_CROSS_DEPTH + 0.6
+        adds.append(_cyl(8.0, 1.0, at=(x, ys, T - 0.01)))
+        adds.append(_cyl(mc.KEY_STEM_D, stem_h, at=(x, ys, T + 1.0 - 0.01)))
+        cuts.append(mc.key_cross(w, mc.KEY_CROSS_DEPTH + 0.01, z0=T + 1.0 + stem_h - mc.KEY_CROSS_DEPTH)
+                    .moved(Location((x, ys, 0))))
+        label(f"{w:.2f}", x, y - 3.0)
+    label("KEY", 39.0, y - 10.5)
+    label("cliqmod fit test v2", 39.0, y - 16.5)
 
     part = _box(W, D, T)
     part = fillet(part.edges().filter_by(Axis.Z), 4.0)

@@ -30,6 +30,8 @@ Every module in the Cliqmod ecosystem shares the same physical and electrical in
 
 The RGB strip wraps around the front corners so every exposed face glows. Connected sides are flush and hidden — only the outer edges light up. Each module controls its own LEDs independently.
 
+Parts lists for the Knob + Slider and Button Matrix, for the breadboard prototype and the finished module: [`Hardware/module-parts.md`](Hardware/module-parts.md).
+
 > **Why the RP2040-Zero?** A module needs SDA, SCL, INT, two ADDR lines and an LED output before it reads a single control, and a Knob+Slider adds six encoder pins and two fader ADC channels. The RP2040-Zero has:
 >
 > - 20 GPIO on its edge, hardware I²C, 4 ADC inputs, and PIO to drive the LEDs
@@ -71,9 +73,9 @@ Inside the menus, the left button jumps home and the right button steps forward.
 
 > Analog control for DAWs, color grading, and anything that benefits from physical faders.
 
-**Enclosure:** ~90×90×130mm (W×D×H) CNC-machined aluminum. It’s taller than the brain and aligns flush at the bottom.  
-**Controls:** 2× EC11 rotary encoders with click, 2× 60 mm-travel B10K linear slide potentiometers (≈75 mm body, e.g. Bourns PTA6043). A “75 mm” *travel* fader has an ~88 mm body and won’t fit a 90 mm face once the walls are counted.  
-**Fader feedback:** a vertical WS2812B strip beside each fader that shows the fader’s position
+**Enclosure:** ~90×130×35mm (W×D×H) CNC-machined aluminum. It lies flat like the other modules, with its controls on top: two channel strips side by side, each an encoder behind a fader. It's 40 mm deeper than the rest. The back edges line up, so the USB cables leave in one line, and the faders reach toward you.  
+**Controls:** 2× EC11 rotary encoders with click, 2× 60 mm-travel B10K linear slide potentiometers (≈75 mm body, e.g. Bourns PTA6043). A “75 mm” *travel* fader has an ~88 mm body and would push the case well past 130 mm deep.  
+**Fader feedback:** a WS2812B strip beside each fader, glowing through the top, that shows the fader’s position
 
 Encoders and faders work differently, because they are different kinds of control:
 
@@ -332,7 +334,7 @@ All enclosures are CNC-machined aluminum. The RGB strip runs along the bottom ed
 
 **RF window.** A closed aluminum box is a Faraday cage, so the brain’s WiFi won’t get out through solid metal. Either put the DevKit’s PCB antenna directly behind a non-metal section (the acrylic diffuser or a back-panel window, with no metal over the antenna’s keep-out area), or use the **ESP32-S3-DevKitC-1U** with an external antenna on the back panel.
 
-**Alignment.** All modules align flush at the bottom edge. The Knob+Slider (130 mm) is taller than the brain. The iPhone Dock base is 100 mm, and with a phone standing in it the dock is the tallest element. This stepped skyline is intentional.
+**Alignment.** All modules sit flat on the desk and align flush at the bottom and the back edge, where the USB cables leave. The connector and magnets sit 45 mm from the back edge on every module. The Knob+Slider is 40 mm deeper than the others and steps forward toward you, like a small mixing desk. The iPhone Dock base is 100 mm tall, and with a phone standing in it the dock is the tallest element.
 
 **Magnets.** Magnets must out-pull the pogo springs:
 - A P75 pin pushes back with roughly 0.5–1 N at working stroke, so the 7 pins push the faces apart with ~4–7 N.
@@ -345,19 +347,31 @@ Use at least 4 magnet pairs per face (or larger 10×3 mm discs), keep the gap mi
 |Module       |Dimensions (W×D×H)|
 |-------------|------------------|
 |Brain        |~90 × 90 × 35mm   |
-|Knob+Slider  |~90 × 90 × 130mm  |
+|Knob+Slider  |~90 × 130 × 35mm  |
 |Button Matrix|~90 × 90 × 25mm   |
 |iPhone Dock  |~90 × 90 × 100mm  |
 
-**Printed prototype case.** Before the aluminum version there's a 3D-printable brain case
-for the breadboard prototype (DevKit, KY-040 encoder, two buttons), in two versions:
-- **LCD:** with the 1602 LCD, 90 × 90 × 42 mm. It's taller than the final brain because
-  the LCD and its backpack hang about 20 mm under the top.
-- **OLED:** with a 1.3" SH1106 SPI OLED, 90 × 90 × 35 mm, the final brain's height. Build
-  the firmware with `DISPLAY_KIND` set to `DISPLAY_SH1106_SPI`.
+**Printed prototype cases.** Before the aluminum versions there are 3D-printable cases.
+The prototype goes through three stages: breadboard, then hand-soldered perfboard, then PCB.
 
-The model, ready-to-print files, a fit-test coupon and assembly notes are in
-[`Hardware/cad`](Hardware/cad/README.md).
+- **Brain, breadboard stage:** the DevKit on a half-size breadboard, an EC11 encoder and
+  two buttons. No module connectors yet.
+- **Brain, perfboard stage:** the DevKit plugged into female headers on a 6 × 8 cm
+  perfboard, with the magnetic module connector and four magnets in each side wall.
+- **Knob + Slider and Button Matrix, perfboard stage:** an RP2040-Zero on a 4 × 6 cm
+  perfboard, with the same side joint, so all three snap together. The Knob + Slider is
+  90 × 130 × 35 mm. The Button Matrix is 90 × 90 × 30 mm: hand wiring needs 5 mm more
+  than the PCB version.
+
+Each brain case comes in two display versions:
+- **LCD:** with the 1602 LCD, 42 mm tall (44.5 mm on perfboard). It's taller than the final
+  brain because the LCD and its backpack hang about 20 mm under the top.
+- **OLED:** with a 1.3" SH1106 SPI OLED, 35 mm tall, the final brain's height. Build the
+  firmware with `DISPLAY_KIND` set to `DISPLAY_SH1106_SPI`.
+
+The models, ready-to-print files, a fit-test coupon and assembly notes are in
+[`Hardware/cad`](Hardware/cad/README.md). Perfboard wiring diagrams for all three are in
+[`Hardware/wiring`](Hardware/wiring/).
 
 -----
 

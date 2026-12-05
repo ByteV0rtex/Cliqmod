@@ -1,12 +1,18 @@
 """Cliqmod brain: 3D-printed prototype enclosure, modelled in build123d.
 
-    .venv/bin/python brain_case.py          # rebuild both versions into exports/
-    .venv/bin/python brain_case.py oled     # just one version ("lcd" or "oled")
-    .venv/bin/python check_fit.py           # interference check + preview renders
+    .venv/bin/python brain_case.py                  # rebuild all four versions into exports/
+    .venv/bin/python brain_case.py oled perfboard   # just one: display "lcd" / "oled",
+                                                    # base "breadboard" / "perfboard"
+    .venv/bin/python check_fit.py                   # interference check + preview renders
 
-Two versions share everything except the display and the height:
+The display sets the height; everything else is shared:
   lcd   1602 character LCD + PCF8574 I2C backpack (what the firmware drives today), 42 mm
   oled  1.3" 128x64 OLED module, 7-pin SPI, SH1106 (the final brain's display), 35 mm
+
+The base holds the electronics:
+  breadboard  stage 1: the DevKit on a half-size breadboard, wires out through the sides
+  perfboard   stage 2: the DevKit in female headers on a 60 x 80 mm perfboard, with the
+              magnetic module connector and four magnets in each side face (shared.py)
 
 All dimensions are millimetres and live in the parameter block below. Change a value,
 re-run, re-slice. Values marked MEASURE are typical numbers for parts that vary between
@@ -23,7 +29,8 @@ from pathlib import Path
 
 from build123d import *
 
-C, MIN, MAX = Align.CENTER, Align.MIN, Align.MAX
+from shared import (C, MAX, MIN, CONN_TAILS, PB_HOLE_INSET, PB_POST_D, PB_POST_H, PB_T,
+                    _box, _cyl, _engrave, _union, joint_features, joint_reach, perfboard_posts)
 
 # =============================================================================== overall
 CASE_W = 90.0          # x. Same 90 x 90 footprint as every Cliqmod module (README)
@@ -31,6 +38,10 @@ CASE_D = 90.0          # y
 CASE_H_FOR = {         # desk to top surface, per display. Both need flat wiring; see
     "lcd": 42.0,       # README.md here. The LCD + backpack hang ~20 mm under the top,
     "oled": 35.0,      # the OLED ~5 mm: that's the whole difference.
+}
+CASE_H_PERFBOARD_EXTRA = {   # on the perfboard the DevKit sits 2.1 mm higher (female
+    "lcd": 2.5,              # headers), and in the LCD version its USB-C ports would hit
+    "oled": 0.0,             # the backpack. The OLED version has room.
 }
 DISPLAY = "lcd"        # the version being built; switch with use("oled")
 WALL = 2.4             # side walls: 6 perimeters with a 0.4 mm nozzle
@@ -51,7 +62,7 @@ M3_CSK_D = 6.6         # 90 deg countersink for M3 flat-head screws (ISO 10642)
 BUMPER_D = 10.5        # shallow locators for stick-on rubber feet (0 = none)
 BUMPER_DEPTH = 0.6
 BUMPER_XY = 30.0
-PLATE_LABEL = "CLIQMOD brain  proto v1"
+PLATE_LABEL_FOR = {"breadboard": "CLIQMOD brain  proto v1", "perfboard": "CLIQMOD brain  proto v2"}
 
 # =============================================================================== breadboard + DevKit
 BB_W = 54.6            # MEASURE. Half-size breadboard, across (x)
@@ -66,9 +77,20 @@ BB_STOP_H = 2.5        # stop along the plate's back edge: holds the breadboard 
 DK_W = 25.4            # MEASURE. ESP32-S3-DevKitC-1 N16R8
 DK_L = 69.0            # MEASURE. Clones run 63-69
 DK_HEADER_GAP = 2.5    # pin-header plastic between breadboard top and DevKit PCB
-USB_ABOVE_BB = DK_HEADER_GAP + 1.6 + 1.6   # breadboard top to USB-C centre line
+DK_USB_ABOVE = 1.6 + 1.6   # DevKit underside to the USB-C centre line
 USB_CUT_W = 32.0       # one opening for both USB-C ports and their plug bodies
 USB_CUT_H = 12.0
+
+# =============================================================================== perfboard + DevKit
+# Stage 2: the DevKit plugs into two 22-pin female headers on a perfboard that also
+# carries the pull-ups and the module-connector wiring. Posts on the base plate hold it.
+BOARD = "perfboard"    # the base being built; switch with use(display, board)
+PB_W, PB_L = 60.0, 80.0    # MEASURE. 6 x 8 cm perfboard: across (x), front to back (y)
+PB_BACK_GAP = 0.6          # its back edge to the inside of the back wall. As far back as it
+                           # goes, so the DevKit's USB-end pins still land on its first rows.
+FEMALE_H = 8.5             # MEASURE. Female-header height: perfboard top to DevKit underside
+DK_USB_GAP = 1.2           # the DevKit's USB-C shells to the inside of the back wall
+DK_USB_OVERHANG = 1.0      # USB-C shells beyond the DevKit's PCB
 
 # =============================================================================== LCD
 # 1602 character LCD (HD44780) with a PCF8574 I2C backpack soldered on the back.
@@ -153,12 +175,8 @@ KNOB_NUT_RECESS_D = 12.5  # clears the M7 nut and washer
 KNOB_FLUTES = 30
 
 # =============================================================================== optional
-MAGNETS = False        # 4 pockets per side face for 6 x 2 mm magnets (module joints)
-MAGNET_D = 6.2         # COUPON
-MAGNET_DEPTH = 2.1
-MAGNET_PAD = 1.6       # inside pads, so a pocket leaves 1.9 mm of wall
-MAGNET_Y = (-30.0, 30.0)    # magnet heights follow the case height; see _derive()
-SIDE_WINDOWS = False   # cable windows in both side walls, for the module connectors
+# The perfboard base always has the module joint (connector + magnets, see shared.py).
+SIDE_WINDOWS = False   # breadboard base only: cable windows in both side walls
 SIDE_WINDOW_W, SIDE_WINDOW_H = 24.0, 10.0
 
 # =============================================================================== derived
@@ -191,25 +209,39 @@ def _derive() -> None:
     Z_BRK_TOP = Z_SW_TOP - SW_HEIGHT + SW_POCKET_DEPTH
     BRK_STANDOFF_L = Z_IN - Z_BRK_TOP
 
-    USB_Z = PLATE_T + BB_H + USB_ABOVE_BB
     PLATE_HALF_D = IN_Y - PLATE_GAP
     BB_STOP_T = min(2.0, 2 * PLATE_HALF_D - BB_L - 0.2)   # whatever the breadboard leaves, up to 2
     BB_BACK_Y = PLATE_HALF_D - max(BB_STOP_T, 0.0)        # breadboard's back end
     BB_CY = BB_BACK_Y - BB_L / 2
+    PB_CY = IN_Y - PB_BACK_GAP - PB_L / 2
+    PB_TOP = PLATE_T + PB_POST_H + PB_T                    # perfboard's top face
+    if BOARD == "breadboard":
+        DK_Z = PLATE_T + BB_H + DK_HEADER_GAP              # DevKit PCB underside
+        DK_BACK_Y = BB_BACK_Y                              # its USB end, PCB edge
+    else:
+        DK_Z = PB_TOP + FEMALE_H
+        DK_BACK_Y = IN_Y - DK_USB_GAP - DK_USB_OVERHANG
+    USB_Z = DK_Z + DK_USB_ABOVE
+    PLATE_LABEL = PLATE_LABEL_FOR[BOARD]
+    VERSION = f"{DISPLAY}-{BOARD}"
 
     KNOB_Z0 = CASE_H + KNOB_GAP
     KNOB_H = SHAFT_TOP - KNOB_Z0 + KNOB_TOP_SKIN
     KNOB_RECESS_H = ENC_MOUNT_Z + ENC_BUSHING_L - KNOB_Z0 + 0.6
-
-    MAGNET_YZ = [(y, z) for y in MAGNET_Y for z in (PLATE_T + 9.0, Z_IN - 8.0)]
 
     globals().update(locals())
 
 
 def _check() -> None:
     """Catch parameter edits that can't be built before they turn into a bad print."""
-    assert BB_L <= 2 * (IN_Y - PLATE_GAP), "breadboard is longer than the inside of the case"
-    assert BB_W / 2 + 0.3 + BB_RAIL_T < IN_X - BOSS, "breadboard rails hit the corner bosses"
+    if BOARD == "breadboard":
+        assert BB_L <= 2 * (IN_Y - PLATE_GAP), "breadboard is longer than the inside of the case"
+        assert BB_W / 2 + 0.3 + BB_RAIL_T < IN_X - BOSS, "breadboard rails hit the corner bosses"
+    else:
+        assert PB_L / 2 < IN_Y - PLATE_GAP, "perfboard is longer than the inside of the case"
+        assert PB_W / 2 - PB_HOLE_INSET + PB_POST_D / 2 < IN_X - BOSS, "perfboard posts hit the corner bosses"
+        assert PB_W / 2 < IN_X - joint_reach(WALL) - CONN_TAILS, "perfboard runs into the connector tails"
+        assert not SIDE_WINDOWS, "SIDE_WINDOWS is for the breadboard base; the perfboard one has connectors"
     assert BTN_X + BRK_W / 2 < IN_X - BOSS or abs(CONTROLS_Y) + BRK_D / 2 < IN_Y - BOSS, \
         "button bracket hits a corner boss"
     assert BTN_X - PLG_FLANGE_D / 2 > ENC_POCKET / 2 + 2, "plunger flange hits the encoder"
@@ -230,38 +262,23 @@ def _check() -> None:
         assert OLED_CY - OLED_PCB_D / 2 > CONTROLS_Y + ENC_POCKET / 2 + 2, "OLED runs into the encoder"
 
 
-def use(display: str) -> None:
+BOARDS = ("breadboard", "perfboard")
+
+
+def use(display: str, board: str | None = None) -> None:
     """Switch the whole model (every part function and derived value) to one version."""
+    board = board or BOARD
     if display not in CASE_H_FOR:
         raise ValueError(f"display must be one of {sorted(CASE_H_FOR)}, not {display!r}")
-    globals().update(DISPLAY=display, CASE_H=CASE_H_FOR[display])
+    if board not in BOARDS:
+        raise ValueError(f"board must be one of {BOARDS}, not {board!r}")
+    extra = CASE_H_PERFBOARD_EXTRA[display] if board == "perfboard" else 0.0
+    globals().update(DISPLAY=display, BOARD=board, CASE_H=CASE_H_FOR[display] + extra)
     _derive()
     _check()
 
 
 use(DISPLAY)
-
-
-# =============================================================================== helpers
-def _box(w, d, h, at=(0, 0, 0), align=(C, C, MIN)) -> Part:
-    return Pos(*at) * Box(w, d, h, align=align)
-
-
-def _cyl(d, h, at=(0, 0, 0), align=(C, C, MIN)) -> Part:
-    return Pos(*at) * Cylinder(d / 2, h, align=align)
-
-
-def _union(parts) -> Part:
-    out = parts[0]
-    for p in parts[1:]:
-        out = out + p
-    return out
-
-
-def _engrave(text: str, plane: Plane, size: float, depth: float, into: Vector) -> Part:
-    """Text cut `depth` deep, readable when looking at `plane` from its normal side."""
-    sk = plane * Text(text, font_size=size, font_style=FontStyle.BOLD, align=(C, C))
-    return extrude(sk, amount=depth, dir=into)
 
 
 # =============================================================================== shell
@@ -309,16 +326,19 @@ def _oled_mount(adds: list, cuts: list) -> None:
             cuts.append(hole)
 
 
-def _corner_boss(sx: int, sy: int) -> Part:
+def _corner_boss(sx: int, sy: int, in_x: float | None = None, in_y: float | None = None) -> Part:
     # Square block in the corner, sunk 1 mm into both walls so it fuses with them.
-    x0, x1 = IN_X - BOSS, IN_X + 1.0
-    y0, y1 = IN_Y - BOSS, IN_Y + 1.0
+    # in_x / in_y: the cavity's half-size, for a case of another size (module_case.py).
+    in_x = IN_X if in_x is None else in_x
+    in_y = IN_Y if in_y is None else in_y
+    x0, x1 = in_x - BOSS, in_x + 1.0
+    y0, y1 = in_y - BOSS, in_y + 1.0
     cx, cy = sx * (x0 + x1) / 2, sy * (y0 + y1) / 2
     w, d = x1 - x0, y1 - y0
     block = _box(w, d, BOSS_TOP - PLATE_T, at=(cx, cy, PLATE_T))
     # 45 deg taper back into the corner: the shell prints upside down, so this is the
     # face that would otherwise be a flat overhang.
-    tip = Plane.XY.offset(BOSS_TOP + BOSS) * Pos(sx * (IN_X + 0.5), sy * (IN_Y + 0.5)) \
+    tip = Plane.XY.offset(BOSS_TOP + BOSS) * Pos(sx * (in_x + 0.5), sy * (in_y + 0.5)) \
         * Rectangle(1.0, 1.0)
     taper = loft([Plane.XY.offset(BOSS_TOP) * Pos(cx, cy) * Rectangle(w, d), tip])
     return block + taper
@@ -358,19 +378,14 @@ def shell() -> Part:
     usb_plane = Plane(origin=(0, IN_Y - 1.0, USB_Z), x_dir=(1, 0, 0), z_dir=(0, 1, 0))
     cuts.append(extrude(usb_plane * RectangleRounded(USB_CUT_W, USB_CUT_H, 2.0), amount=WALL + 2))
 
+    if BOARD == "perfboard":
+        joint_features(CASE_W, WALL, adds, cuts)
+
     if SIDE_WINDOWS:
         for sx in (-1, 1):
             pl = Plane(origin=(sx * (IN_X - 1.0), 0, PLATE_T + 2 + SIDE_WINDOW_H / 2),
                        x_dir=(0, 1, 0), z_dir=(sx, 0, 0))
             cuts.append(extrude(pl * RectangleRounded(SIDE_WINDOW_W, SIDE_WINDOW_H, 2.0), amount=WALL + 2))
-
-    if MAGNETS:
-        for sx in (-1, 1):
-            for y, z in MAGNET_YZ:
-                pad = Plane(origin=(sx * IN_X, y, z), x_dir=(0, 1, 0), z_dir=(-sx, 0, 0))
-                adds.append(extrude(pad * Circle(MAGNET_D / 2 + 2.5), amount=MAGNET_PAD))
-                pocket = Plane(origin=(sx * (CASE_W / 2 + 0.01), y, z), x_dir=(0, 1, 0), z_dir=(-sx, 0, 0))
-                cuts.append(extrude(pocket * Circle(MAGNET_D / 2), amount=MAGNET_DEPTH + 0.01))
 
     part = _union([part, *adds])
     for cut in cuts:
@@ -385,13 +400,19 @@ def base_plate() -> Part:
     plate = extrude(RectangleRounded(w, d, max(CORNER_R - WALL - PLATE_GAP, 0.5)), PLATE_T)
     plate = chamfer(plate.edges().group_by(Axis.Z)[0], 0.4)    # bed side: elephant's foot
 
-    for sx in (-1, 1):
-        x = sx * (BB_W / 2 + 0.3 + BB_RAIL_T / 2)
-        plate = plate + _box(BB_RAIL_T, BB_RAIL_L, BB_RAIL_H, at=(x, BB_CY, PLATE_T - 0.01))
-    if BB_STOP_T >= 0.6:
-        for x in (-16.0, 16.0):     # two short stops, clear of the corner screws
-            plate = plate + _box(14.0, BB_STOP_T, BB_STOP_H,
-                                 at=(x, PLATE_HALF_D - BB_STOP_T / 2, PLATE_T - 0.01))
+    if BOARD == "breadboard":
+        for sx in (-1, 1):
+            x = sx * (BB_W / 2 + 0.3 + BB_RAIL_T / 2)
+            plate = plate + _box(BB_RAIL_T, BB_RAIL_L, BB_RAIL_H, at=(x, BB_CY, PLATE_T - 0.01))
+        if BB_STOP_T >= 0.6:
+            for x in (-16.0, 16.0):     # two short stops, clear of the corner screws
+                plate = plate + _box(14.0, BB_STOP_T, BB_STOP_H,
+                                     at=(x, PLATE_HALF_D - BB_STOP_T / 2, PLATE_T - 0.01))
+    else:
+        posts, holes = perfboard_posts(0, PB_CY, PB_W, PB_L, PLATE_T)
+        plate = _union([plate, *posts])
+        for h in holes:
+            plate = plate - h
 
     csk_h = (M3_CSK_D - M3_CLEAR_D) / 2                         # 90 deg countersink
     for bx, by in BOSS_XY:
@@ -499,10 +520,12 @@ def summary() -> str:
         display = ("OLED centre y / PCB top z", f"{OLED_CY:.1f} / {Z_OLED_PCB_TOP:.1f} (standoffs "
                    f"{OLED_STANDOFF_L:.1f}, {OLED_PRELOAD:.1f} short)")
     rows = [
-        ("version", DISPLAY),
-        ("case (w x d x h)", f"{CASE_W:.0f} x {CASE_D:.0f} x {CASE_H:.0f} mm, knob top at {KNOB_Z0 + KNOB_H:.1f}"),
+        ("version", VERSION),
+        ("case (w x d x h)", f"{CASE_W:g} x {CASE_D:g} x {CASE_H:g} mm, knob top at {KNOB_Z0 + KNOB_H:.1f}"),
         ("inside (w x d x h)", f"{2 * IN_X:.1f} x {2 * IN_Y:.1f} x {Z_IN - PLATE_T:.1f} above the plate"),
         display,
+        ("base", f"{BB_W:.1f} x {BB_L:.1f} breadboard" if BOARD == "breadboard" else
+                 f"{PB_W:.0f} x {PB_L:.0f} perfboard, top at z {PB_TOP:.1f}; DevKit underside at {DK_Z:.1f}"),
         ("USB opening centre z", f"{USB_Z:.1f}"),
         ("switch actuator top z", f"{Z_SW_TOP:.2f} (bracket standoffs {BRK_STANDOFF_L:.2f})"),
         ("plunger length", f"{PLG_LEN:.2f}"),
@@ -522,7 +545,7 @@ EXPORTS = Path(__file__).parent / "exports"
 
 def export_all() -> Path:
     """Write the current version's files to exports/<version>/."""
-    out = EXPORTS / DISPLAY
+    out = EXPORTS / VERSION
     stl_dir = out / "stl"
     stl_dir.mkdir(parents=True, exist_ok=True)
 
@@ -541,14 +564,24 @@ def export_all() -> Path:
     mesher.write(str(out / "brain_print_plate.3mf"))
 
     # STEP: the assembled printed parts, for Fusion 360 / FreeCAD
-    asm = Compound(label=f"cliqmod_brain_{DISPLAY}", children=list(printed_parts().values()))
+    asm = Compound(label=f"cliqmod_brain_{VERSION}", children=list(printed_parts().values()))
     export_step(asm, str(out / "brain_assembly.step"))
     return out
 
 
+def versions(args: list[str]) -> list[tuple[str, str]]:
+    """(display, board) pairs named on the command line; all four if none are."""
+    displays = [a for a in args if a in CASE_H_FOR] or list(CASE_H_FOR)
+    boards = [a for a in args if a in BOARDS] or list(BOARDS)
+    unknown = [a for a in args if a not in CASE_H_FOR and a not in BOARDS and not a.startswith("--")]
+    if unknown:
+        raise SystemExit(f"unknown version {unknown}: use {sorted(CASE_H_FOR)} and/or {list(BOARDS)}")
+    return [(d, b) for d in displays for b in boards]
+
+
 if __name__ == "__main__":
-    for version in sys.argv[1:] or list(CASE_H_FOR):
-        use(version)
-        print(f"Cliqmod brain enclosure, {version} version")
+    for display, board in versions(sys.argv[1:]):
+        use(display, board)
+        print(f"Cliqmod brain enclosure, {VERSION} version")
         print(summary())
         print("  exported to", export_all().relative_to(Path(__file__).parent))

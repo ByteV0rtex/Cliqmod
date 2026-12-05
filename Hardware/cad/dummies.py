@@ -4,33 +4,44 @@ Not printed. check_fit.py uses them to look for collisions and to draw the previ
 They are blocky on purpose: overall envelopes from typical datasheet sizes (the MEASURE
 values in brain_case.py). Jumper wires are not modelled.
 
-Everything reads brain_case at call time, so they follow brain_case.use("lcd" / "oled").
+Everything reads brain_case at call time, so they follow brain_case.use(display, board).
 """
 from __future__ import annotations
 
 from build123d import Part
 
 import brain_case as bc
-from brain_case import C, MAX, _box, _cyl, _union
+import shared
+from shared import C, MAX, _box, _cyl, _union
 
 
 def breadboard() -> Part:
     return _box(bc.BB_W, bc.BB_L, bc.BB_H, at=(0, bc.BB_CY, bc.PLATE_T))
 
 
+def perfboard() -> Part:
+    """The 60 x 80 perfboard, plus the two 22-pin female headers the DevKit plugs into."""
+    y_mid = bc.DK_BACK_Y - bc.DK_L / 2
+    headers = [_box(2.54, 22 * 2.54, bc.FEMALE_H, at=(sx * 11.43, y_mid, bc.PB_TOP)) for sx in (-1, 1)]
+    return _union([shared.perfboard_dummy(0, bc.PB_CY, bc.PB_W, bc.PB_L, bc.PB_TOP), *headers])
+
+
 def devkit() -> Part:
-    """ESP32-S3-DevKitC-1 on the breadboard, USB end flush with the breadboard's back end
-    (the USB-C shells overhang the PCB by about 1 mm)."""
-    z0 = bc.PLATE_T + bc.BB_H + bc.DK_HEADER_GAP          # PCB underside
-    y_back = bc.BB_BACK_Y
+    """ESP32-S3-DevKitC-1, USB end toward the back (the USB-C shells overhang the PCB by
+    about 1 mm). On the breadboard its pin-header plastic sits between it and the board;
+    in the perfboard version its pins go into the female headers."""
+    z0 = bc.DK_Z                                           # PCB underside
+    y_back = bc.DK_BACK_Y
     y_mid = y_back - bc.DK_L / 2
     parts = [
         _box(bc.DK_W, bc.DK_L, 1.6, at=(0, y_mid, z0)),                                # PCB
         _box(18.0, 25.5, 3.2, at=(0, y_back - bc.DK_L + 25.5 / 2, z0 + 1.6)),          # module + antenna
-        *[_box(8.94, 7.35, 3.26, at=(x, y_back + 1.0 - 7.35 / 2, z0 + 1.6)) for x in (-7.0, 7.0)],  # USB-C
-        *[_box(2.54, 55.9, bc.DK_HEADER_GAP, at=(sx * 11.43, y_mid, z0), align=(C, C, MAX))
-          for sx in (-1, 1)],                                                           # header plastic
+        *[_box(8.94, 7.35, 3.26, at=(x, y_back + bc.DK_USB_OVERHANG - 7.35 / 2, z0 + 1.6))
+          for x in (-7.0, 7.0)],                                                        # USB-C
     ]
+    if bc.BOARD == "breadboard":
+        parts += [_box(2.54, 55.9, bc.DK_HEADER_GAP, at=(sx * 11.43, y_mid, z0), align=(C, C, MAX))
+                  for sx in (-1, 1)]                                                    # header plastic
     return _union(parts)
 
 
@@ -121,7 +132,13 @@ def tact_switch(sx: int) -> Part:
 
 
 def all_dummies() -> dict[str, Part]:
-    d = {"breadboard": breadboard(), "devkit": devkit()}
+    if bc.BOARD == "breadboard":
+        d = {"breadboard": breadboard(), "devkit": devkit()}
+    else:
+        d = {"perfboard": perfboard(), "devkit": devkit(),
+             "conn_left": shared.connector_dummy(-1, bc.CASE_W),
+             "conn_right": shared.connector_dummy(1, bc.CASE_W),
+             "magnets": shared.magnet_dummies(bc.CASE_W)}
     if bc.DISPLAY == "lcd":
         d.update(lcd=lcd(), lcd_pins=lcd_backpack_pins())
     else:

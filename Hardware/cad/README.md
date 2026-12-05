@@ -1,57 +1,109 @@
-# Brain prototype case (3D printed)
+# Printed prototype cases (3D printed)
 
-A printable case for the brain prototype: an ESP32-S3 DevKit on a half-size breadboard, a
-KY-040 encoder, two 12×12 tactile buttons and a display. The footprint is 90 × 90 mm, the
-same as the real modules, so it lines up with them later. There are two versions, which
-differ only in the display and the height:
+Printable cases for the Cliqmod prototypes, as code
+([build123d](https://github.com/gumyr/build123d)). Every dimension is a named parameter at
+the top of its script.
 
-| Version | Display | Height | Firmware |
+The prototype goes through three stages: breadboard, hand-soldered perfboard, then PCB.
+These cases cover the first two.
+
+| Case | Stage | Inside | Size (W × D × H) |
 |---|---|---|---|
-| `lcd` | 1602 character LCD + PCF8574 I²C backpack | 42 mm | the default build |
-| `oled` | 1.3" 128×64 OLED, 7-pin SPI, SH1106 | 35 mm | set `DISPLAY_KIND` to `DISPLAY_SH1106_SPI` |
+| Brain `lcd-breadboard` / `oled-breadboard` | 1 | ESP32-S3 DevKit on a half-size breadboard | 90 × 90 × 42 / 35 mm |
+| Brain `lcd-perfboard` / `oled-perfboard` | 2 | DevKit in female headers on a 6 × 8 cm perfboard; module connector + magnets in both side walls | 90 × 90 × 44.5 / 35 mm |
+| Knob + Slider (`fader`) | 2 | RP2040-Zero on a 4 × 6 cm perfboard, 2 encoders, 2 slide pots; connector + magnets | 90 × 130 × 35 mm |
+| Button Matrix (`buttons`) | 2 | RP2040-Zero on a 4 × 6 cm perfboard, 16 MX switches with printed keycaps; connector + magnets | 90 × 90 × 30 mm |
 
-The OLED is the display the final brain uses, and the OLED case is already the final
-brain's height. The firmware drives either one: set `DISPLAY_KIND` at the top of
-`Firmware/Brain/Brain.ino`. The OLED shows the same 16×2 screens as the LCD.
+Everything lies flat on the desk with its controls on top. The Knob + Slider is 40 mm
+deeper than the others: the back edges line up, so the USB cables leave in one line, and
+its faders reach toward you, each encoder behind its fader.
 
-The model is code ([build123d](https://github.com/gumyr/build123d)). Every dimension is a
-named parameter at the top of `brain_case.py`.
+The brain's display sets its height:
+- **LCD:** the 1602 LCD + PCF8574 I²C backpack. This is the firmware's default build.
+- **OLED:** the 1.3" 128×64 SH1106 SPI OLED. Set `DISPLAY_KIND` to `DISPLAY_SH1106_SPI` at
+  the top of `Firmware/Brain/Brain.ino`. This is the final brain's display and height.
 
-![LCD version](previews/lcd/1_outside.png)
-![OLED version](previews/oled/1_outside.png)
+The perfboard brain and the two modules share one side joint (`shared.py`), so any of them
+snaps onto any other. Hole-by-hole perfboard wiring for all three is in
+[`Hardware/wiring`](../wiring/).
+
+![Brain, OLED, perfboard](previews/oled-perfboard/1_outside.png)
+![Knob + Slider](previews/fader/1_outside.png)
+![Button Matrix](previews/buttons/1_outside.png)
+
+## The side joint
+
+Every stage-2 case has the same joint in both side walls, at the same place measured from
+the desk and from the back edge:
+
+- **Connector:** a 7-pin 2.54 mm magnetic pogo connector pair, the straight kind with solder
+  tails out of the back. The male half (spring pins) goes in the **right** wall and the
+  female half (flat pads) in the **left** wall. Pin 1 (5V) is at the front. Each half is
+  glued into a pocket, so its face ends flush with the wall. Its leads go through a window
+  behind the pocket to the perfboard.
+- **Magnets:** four 6 × 2 mm discs per side wall, pressed (or glued) in from outside. The
+  connector's own magnets only line the pins up; these four hold the cases together
+  against the pogo springs.
+- **Polarity:** right wall north pole out, left wall south pole out, on every case. Then a
+  right wall always attracts a left wall, and two right walls repel, so a module can't snap
+  on the wrong way round. Mark one magnet and check each new one against it before you
+  press it in. A compass helps: north out attracts the compass's south end.
+- **Position:** the connector centre is 12.5 mm above the desk and 45 mm from the back edge.
+  The magnets sit 30 mm in front of and behind it, 9 and 21 mm above the desk.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `exports/test_coupon.3mf`, `exports/test_coupon.stl` | **Print this first.** Hole and pocket sizes to try your parts in |
-| `exports/<version>/brain_print_plate.3mf` | Every brain part, laid out in print orientation on one plate |
-| `exports/<version>/stl/brain_*.stl` | The same parts one by one (`_x2` = print two) |
-| `exports/<version>/brain_assembly.step` | Assembled printed parts, for Fusion 360 / FreeCAD |
-| `brain_case.py` | The model and all its parameters. Run it to rebuild `exports/` |
+| `exports/test_coupon.3mf`, `.stl` | **Print this first.** Hole and pocket sizes to try your parts in |
+| `exports/<case>/*_print_plate.3mf` | Every part of one case, laid out in print orientation on one plate |
+| `exports/<case>/stl/*.stl` | The same parts one by one (`_x2` = print two) |
+| `exports/buttons/buttons_keycaps_x16.3mf` | The 16 keycaps on their own plate, to print in another colour |
+| `exports/<case>/*_assembly.step` | Assembled printed parts, for Fusion 360 / FreeCAD |
+| `previews/<case>/*.png` | Outside, sections with the bought parts, what mounts where, print layout |
+| `brain_case.py` | The brain and its parameters |
+| `module_case.py` | Both module cases and their parameters |
+| `shared.py` | The side joint, the perfboard posts, the RP2040-Zero |
 | `test_coupon.py` | The coupon |
-| `dummies.py` | Rough stand-ins for the bought parts, only used for checking |
+| `dummies.py` | Rough stand-ins for the brain's bought parts, only used for checking |
 | `check_fit.py` | Collision check against the stand-ins, plus the images in `previews/` |
 
-`<version>` is `lcd` or `oled`. Only the shell differs between the two; the base plate,
-brackets, plungers and knob are the same parts.
+`<case>` is `lcd-breadboard`, `lcd-perfboard`, `oled-breadboard`, `oled-perfboard`, `fader`
+or `buttons`. The four brain versions share the base plate's screws, the button brackets,
+the plungers and the knob. The modules reuse the brain's knob, encoder mount, walls,
+corner screws and base plate design.
 
 ## 1. Before you print: measure
 
 These parts vary between sellers. The defaults are typical sizes. Check yours with
-calipers and change the parameter in `brain_case.py` if it's off by more than ~0.3 mm.
+calipers and change the parameter if it's off by more than ~0.3 mm.
 
-Both versions:
+Brain, all versions (`brain_case.py`):
 
 | Parameter | What to measure | Default |
 |---|---|---|
-| `BB_L`, `BB_W` | breadboard length and width. It must be ≤ 84 mm long | 82.6 × 54.6 |
 | `DK_L` | DevKit length | 69 |
 | `SW_HEIGHT` | tactile switch: body bottom to top of the button | 7.3 |
 | `ENC_BODY` | encoder: metal body width, depth, height | 12 × 12.5 × 6.5 |
 | `ENC_SHAFT_L` | encoder: shaft tip above the top face of its metal body | 20 |
 | `ENC_BUSHING_L` | encoder: threaded part above the body | 7 |
 | `KNOB_SHAFT` | encoder shaft: `"D"` (one flat side) or `"round"` (knurled/splined) | `"D"` |
+
+The case is modelled with the encoder on a KY-040 board. A bare EC11 is smaller and fits
+the same hole and pocket; solder wires straight to its legs.
+
+Breadboard versions: `BB_L`, `BB_W`, the breadboard's length and width (≤ 84 mm long),
+default 82.6 × 54.6.
+
+Perfboard versions:
+
+| Parameter | What to measure | Default |
+|---|---|---|
+| `PB_W`, `PB_L` (brain) | perfboard width and length | 60 × 80 |
+| `PB_HOLE_INSET` (shared) | corner-hole centres from the board edges | 2.5 |
+| `FEMALE_H` (brain) | female header height: perfboard top to the DevKit's underside | 8.5 |
+| `CONN_L`, `CONN_H` (shared) | connector housing length (magnets included) and height | 30 × 5 |
+| `CONN_DEPTH` (shared) | connector housing depth, face to back, without pins or tails: male / female | 6 / 5 |
 
 LCD version:
 
@@ -64,7 +116,8 @@ Also measure the LCD from the top of its bezel down to the lowest point of the b
 (usually the blue contrast pot); the model assumes 21.2 mm. Then measure the DevKit,
 plugged into the breadboard, from the breadboard surface up to the top of its USB-C ports;
 the model assumes 7.4 mm. The two must add up to 29 mm or less. If yours come to more,
-raise `CASE_H_FOR["lcd"]` by the difference.
+raise `CASE_H_FOR["lcd"]` by the difference. (On perfboard the DevKit sits 2.1 mm higher,
+so that version is 2.5 mm taller: `CASE_H_PERFBOARD_EXTRA`.)
 
 OLED version. The shop lists the board size and the lit area but not the holes or where
 the glass sits, so these are guesses until you measure:
@@ -82,78 +135,111 @@ The window is 1 mm larger than the lit area on every side, so a small glass offs
 show. The holes and the glass size matter more: the screw posts sit just outside the glass
 pocket. `brain_case.py` refuses to build if the numbers you enter put a post into the glass.
 
-## 2. Print the test coupon (~30 g)
+Modules (`module_case.py`):
 
-Try each part in its row of holes, then copy the size that fits best into `brain_case.py`:
+| Parameter | What to measure | Default |
+|---|---|---|
+| `ZPB_W`, `ZPB_L` | the Zero's perfboard width and length | 40 × 60 |
+| `ZPB_MARGIN` | that board's edge to the centre of its first row of holes | 5.9 |
+| `ZERO_PIN1`, `ZERO_USB_OVERHANG` (shared) | Zero: USB end to its first pins; USB-C shell beyond the board | 1.6 / 0.6 |
+| `SP_BOARD_W`, `SP_BOARD_L` | slide-pot module board | 20 × 90 |
+| `SP_HOLE_DX`, `SP_HOLE_DY` | its mounting holes, centre to centre, across / along | 15 × 84 |
+| `SP_BODY_W`, `SP_BODY_L`, `SP_BODY_H` | the pot body on it; H from the board's top face | 9 × 75 × 7 |
+| `SP_LEVER_L` | lever tip above the body | 15 |
+| `SP_HEADER_Y` | board's end to the middle of its 4-pin header | 14 |
+| `MX_BELOW` | MX switch housing below the plate | 5 |
+| `MX_STEM_TOP`, `MX_CROSS_H` | MX stem top above the plate at rest; the cross on top of it | 11.6 / 3.6 |
+
+The slide-pot numbers matter most: the standoffs are printed into the top, so the holes
+have to match. `module_case.py` refuses to build if a standoff lands in the pot body.
+
+## 2. Print the test coupon (~35 g)
+
+Try each part in its row of holes, then copy the size that fits best:
 
 | Coupon row | Fit you want | Parameter |
 |---|---|---|
 | EC11 7.0–7.8 | encoder bushing slides in with no wobble | `ENC_HOLE_D` |
 | BTN 9.4–9.8 | the printed plunger cap (9.0) drops through freely | `BTN_HOLE_D` |
 | SW 12.1–12.5 | the switch body drops in and stays put | `SW_POCKET` |
-| M2 tap 1.5–1.7 | an M2 screw cuts its own thread, firm, the boss doesn't split (OLED) | `M2_TAP_D` |
-| M2.5 tap 2.0–2.2 | the same for M2.5 (LCD, button brackets) | `M25_TAP_D` |
+| M2 tap 1.5–1.7 | an M2 screw cuts its own thread, firm, the boss doesn't split (OLED, perfboards) | `M2_TAP_D` |
+| M2.5 tap 2.0–2.2 | the same for M2.5 (LCD, button brackets, slide pots) | `M25_TAP_D` |
 | M3 tap 2.5–2.7 | the same for M3 | `M3_TAP_D` |
 | M3 3.2 / 3.4 | M3 screw passes through; the flat head sits flush | `M3_CLEAR_D` |
-| MAG 6.0–6.4 | 6×2 mm magnet presses in (for later: module joints) | `MAGNET_D` |
+| MAG 6.0–6.4 | 6×2 mm magnet presses in and stays | `MAGNET_D` (shared) |
 | insert 4.0 / 4.2 | M3 heat-set insert (for later) | — |
-| MX 13.9–14.2 | an MX switch clicks into the 1.5 mm plate (for the Button Matrix) | — |
+| MX 13.9–14.2 | an MX switch clicks into the 1.5 mm plate and holds | `MX_CUT` (modules) |
+| KEY 1.30–1.45 | push a switch's stem into the little cross socket: a firm push on, no wobble, pulls off by hand | `KEY_CROSS_W` (modules) |
 
 Then rebuild:
 
 ```bash
-cd Hardware/cad && .venv/bin/python brain_case.py && .venv/bin/python check_fit.py
+cd Hardware/cad && .venv/bin/python brain_case.py && .venv/bin/python module_case.py && .venv/bin/python check_fit.py
 ```
 
-## 3. Print the brain
+## 3. Print
 
-`exports/<version>/brain_print_plate.3mf` has everything already oriented. Open it in
-Bambu Studio or OrcaSlicer.
+Each `*_print_plate.3mf` has the case's parts already oriented. Open it in Bambu Studio or
+OrcaSlicer. The Knob + Slider plate is about 190 × 160 mm. On a smaller bed, print the
+shell and the base plate separately from the STLs.
 
-- **Material:** PLA or PETG. Nothing in here gets warm.
+- **Material:** PLA or PETG. Nothing in here gets warm. For the Knob + Slider's LED strips,
+  print the shell in white or natural: the LEDs glow through a 0.8 mm skin.
 - **Nozzle / layer:** 0.4 mm, 0.2 mm layers.
 - **Walls:** 6 wall loops, so the 2.4 mm walls and the screw standoffs come out solid. 5 top
   and 4 bottom layers, 15–20 % infill.
 - **Supports: off.** Nothing needs them:
-  - the shell prints upside down, top face on the bed (a textured plate gives the top a nice finish)
-  - the corner screw bosses have 45° tapers
+  - the shells print upside down, top face on the bed (a textured plate gives the top a nice finish)
+  - the corner screw bosses and the connector bosses have 45° tapers
   - the display window has a 45° bevel
-  - the bridges are short and fine on a Bambu: the top edge of the USB opening (32 mm), and
-    the shallow rubber-foot circles under the base plate
-- **Orientation of the small parts:**
-  - plungers: stem down
-  - knob: top face down
-  - brackets: flat
-  - base plate: engraved side down
-
-Rough material use: shell ~65 g (LCD) or ~60 g (OLED), base plate ~20 g, the rest under 10 g.
+  - the bridges are short: the top edge of the USB opening, the connector's tail window,
+    and the shallow rubber-foot circles under the base plate
+- **Small parts:** plungers stem down, knobs top face down, brackets flat, base plates
+  engraved side down.
+- **Keycaps:** top face down, like the shells, so the textured plate gives the tops their
+  finish. Each is a hollow cap with sides leaning out ~20° and a round stem growing straight
+  up from the top, so they need no supports either. 0.12–0.16 mm layers make the sloped
+  sides smoother; print them on their own (`buttons_keycaps_x16.3mf`) if you want that, or a
+  different colour from the case. Use a brim if your first layer is unreliable: each cap
+  only touches the plate with its 12.6 mm top.
 
 ## 4. What else you need
 
-Both versions:
+Every case:
 - 4× M3×10 countersunk (flat-head, ISO 10642 / DIN 7991): base plate
-- 4× M2.5×8 pan head: button brackets
 - 4× stick-on rubber feet up to Ø10 mm
+
+Brain, all versions:
+- 4× M2.5×8 pan head: button brackets
+- LCD: 4× M2.5×6 pan head, and an I²C level shifter (BSS138 4-channel or PCA9306). The
+  backpack pulls SDA/SCL up to 5 V and the ESP32 is 3.3 V.
+- OLED: 4× M2×4 pan head. The screw can be at most the board's thickness + 2.5 mm long, or
+  it pushes through the top. M2×4 is right for a 1.6 mm board; for a thinner one, use M2×3.
+  No level shifter: the OLED runs from 3V3.
+
+Brain, breadboard versions:
 - a kit of flat breadboard jumper wires (the pre-cut, solid-core kind that lie flat)
 - 22–24 AWG solid-core wire, to solder to the display, encoder and switches
 
-LCD version:
-- 4× M2.5×6 pan head: LCD
-- an I²C level shifter (BSS138 4-channel or PCA9306). The backpack pulls SDA/SCL up to 5 V
-  and the ESP32 is 3.3 V.
-
-OLED version:
-- 4× M2×4 pan head: OLED. The screw can be at most the board's thickness + 2.5 mm long,
-  or it pushes through the top. M2×4 is right for a 1.6 mm board; for a thinner one, use M2×3.
-- no level shifter. The OLED runs from 3V3.
+Perfboard brain and both modules (the full module list is in
+[`Hardware/module-parts.md`](../module-parts.md)):
+- the perfboard: 6 × 8 cm for the brain, 4 × 6 cm for a module
+- 4× M2×4 pan head: perfboard onto its posts
+- one magnetic connector pair and 8 magnets (6 × 2 mm, N52) per case
+- CA glue or 5-minute epoxy for the connector halves (and the magnets, if they're loose)
+- brain: two 22-pin female headers (cut from 1×40 strips) for the DevKit, male header for
+  the display and controls, 4× 4.7 kΩ and 2× 10 kΩ pull-ups
+- Knob + Slider: 8× M2.5×6 pan head for the two slide-pot boards
 
 These screws go straight into plastic and cut their own thread. Drive them in once, snug,
 and don't crank them.
 
 ## 5. Assembly
 
-![LCD sections](previews/lcd/2_sections.png)
-![OLED sections](previews/oled/2_sections.png)
+### Brain, breadboard version
+
+![LCD sections](previews/lcd-breadboard/2_sections.png)
+![OLED sections](previews/oled-breadboard/2_sections.png)
 
 1. **Get the header pins out of the way.** There's no room for jumper plugs on them. Cut
    them to about 3 mm and solder wires on:
@@ -187,8 +273,8 @@ and don't crank them.
 
    | Part | Pin | DevKit |
    |---|---|---|
-   | KY-040 | + / GND | **3V3** (not 5V) / GND |
-   | KY-040 | CLK / DT / SW | GPIO 4 / 5 / 6 |
+   | Encoder | + (KY-040 only) / GND (or C) | **3V3** (not 5V) / GND |
+   | Encoder | CLK / DT / SW (or A / B / SW) | GPIO 4 / 5 / 6 |
    | Left button | the two legs | GPIO 7 and GND |
    | Right button | the two legs | GPIO 15 and GND |
 
@@ -199,8 +285,8 @@ and don't crank them.
    | VCC / GND | 5V / GND |
    | SDA / SCL | through the level shifter to GPIO 10 / 11 (low side on 3V3) |
 
-   OLED version. Build the firmware with `DISPLAY_KIND` set to `DISPLAY_SH1106_SPI`. The
-   pins sit next to each other on the DevKit's right-hand header and nothing else uses them:
+   OLED version. The pins sit next to each other on the DevKit's left-hand header and
+   nothing else uses them:
 
    | OLED | DevKit |
    |---|---|
@@ -208,7 +294,7 @@ and don't crank them.
    | D0 (SCK) / D1 (MOSI) | GPIO 39 / 40 |
    | CS / DC / RES | GPIO 41 / 42 / 2 |
 
-   Wiring rules for both versions:
+   Wiring rules:
    - There's no room for jumper plugs standing in the breadboard: they're about 15 mm
      tall. On the breadboard, use the flat jumper wires.
    - For the parts in the top half (display, encoder, switches), solder solid-core wire to
@@ -217,41 +303,90 @@ and don't crank them.
 7. **Close it:** fold the wires in, lower the base plate in, and fit the four M3×10 from
    below. Rubber feet in the four shallow circles.
 
-![LCD assembly](previews/lcd/3_assembly.png)
-![OLED assembly](previews/oled/3_assembly.png)
+![LCD assembly](previews/lcd-breadboard/3_assembly.png)
+![OLED assembly](previews/oled-breadboard/3_assembly.png)
 
-## Why two heights
+### Brain, perfboard version
 
-Both cases stack bought parts. Measured up from the desk, it's whatever hangs lowest from
-the top half that sets the height:
+![OLED perfboard sections](previews/oled-perfboard/2_sections.png)
 
-| Part | LCD (mm) | OLED (mm) |
-|---|---|---|
-| base plate | 3 | 3 |
-| breadboard | 8.5 | 8.5 |
-| DevKit (header plastic, PCB, module) | ~7.4 | ~7.4 |
-| gap to the lowest part hanging from the top | ~0.5 | ~5 |
-| what hangs from the top | LCD backpack + LCD, ~20.2 | KY-040 board + encoder body, ~8.8 |
-| top plate | 2.4 | 2.4 |
-| **total** | **42** | **35** |
+1. **Solder the perfboard** from [`wiring/brain-perfboard.svg`](../wiring/brain-perfboard.svg):
+   the 3V3 rail, the pull-ups and the bottom-side wires first, then the two 22-pin female
+   headers, as far back as the DevKit allows. Its USB-C ports must line up with the board's
+   back edge to reach the opening. The display and the controls plug onto male pins with
+   Dupont wires, so the top half can come off.
+2. **Joint:** glue the male connector into the right wall's pocket and the female into the
+   left, pin 1 at the front, faces flush with the wall. Solder ~8 cm leads on and run them
+   to the landing holes at the board's left and right edges, in pin order. Press in the
+   magnets: right wall north out, left wall south out.
+3. **Top half:** display, encoder and buttons as in steps 1–4 above.
+4. **Base plate:** screw the perfboard onto its four posts with M2×4 and plug the DevKit in.
+5. **Close it** as in step 7 above.
 
-- **LCD version:** the backpack hangs about 20 mm under the top, and ends up 0.5 mm above
-  the DevKit's USB-C ports. That's why only flat wires fit in there. For more room, set
-  `CASE_H_FOR["lcd"] = 48`: the gap becomes 6.5 mm, and standing jumper plugs fit beside
-  the backpack.
-- **OLED version:** the OLED only hangs about 5 mm under the top, so the encoder board is
-  now the lowest part. It's 5 mm above the DevKit, and the button switch legs are 5 mm
-  above the breadboard. Flat jumper wires fit under both.
+### Knob + Slider
 
-`check_fit.py` prints the gaps that are left in each version.
+![Knob + Slider sections](previews/fader/2_sections.png)
+
+1. **Slide pots**, with the shell upside down: lay each slide-pot board on its four
+   standoffs, pot body down and lever through the slot. Both boards go the same way round:
+   header at the back end, on the edge toward the case's left side (as you sit in front of
+   it). Cut the header's pins to ~3 mm first. Screw it down with 4× M2.5×6.
+2. **LED strips** (optional): stick one into the recess beside each fader, LEDs facing the
+   top.
+3. **Encoders:** bushing up through its hole from inside, body in the square pocket. Washer
+   and nut on top, knob on last.
+4. **Joint:** connectors and magnets as on the brain.
+5. **Perfboard:** solder it from [`wiring/knob-slider-perfboard.svg`](../wiring/knob-slider-perfboard.svg),
+   with the three wires that run under the Zero before the Zero goes on. Screw it onto the
+   base plate's posts with 4× M2×4, the Zero's USB-C toward the back.
+6. **Wire the controls** to the perfboard with ~15 cm wires, then close it.
+
+### Button Matrix
+
+![Button Matrix sections](previews/buttons/2_sections.png)
+
+1. **Switches:** clip the 16 MX switches into the plate from the top. Their side clips hold
+   them; nothing else does.
+2. **Matrix:** hand-wire it underneath from
+   [`wiring/button-matrix-perfboard.svg`](../wiring/button-matrix-perfboard.svg): one pin of
+   each switch to its column wire, a 1N4148 from the other pin to its row wire.
+3. **Joint, perfboard, close** as for the Knob + Slider.
+4. **Keycaps:** push one straight down onto each switch until its stem sits on the switch's
+   slider. They're all the same, so any cap goes on any switch, either way round. Pull a
+   cap straight up to take it off (a keycap puller helps).
+
+![Printed keycap](previews/buttons/5_keycap.png)
+
+## Why these heights
+
+Each case stacks bought parts. Measured up from the desk, what hangs lowest from the top
+half sets the height:
+
+| Part | Brain LCD | Brain OLED | Knob + Slider | Button Matrix |
+|---|---|---|---|---|
+| base plate | 3 | 3 | 3 | 3 |
+| board, posts, headers | breadboard + DevKit ~16 (perfboard: ~18) | breadboard + DevKit ~16 | perfboard + Zero ~11.4 | perfboard + Zero ~11.4 |
+| gap to the lowest part hanging from the top | ~0.5 | ~5 | ~7 | ~4 |
+| what hangs from the top | LCD + backpack, ~20 | encoder board, ~8.8 | slide-pot module + screws, ~11 | switch, pins + diodes, ~10.3 |
+| top plate | 2.4 | 2.4 | 2.4 | 1.5 over the switches |
+| **total** | **42 (44.5)** | **35** | **35** | **30** |
+
+- **LCD brain:** the backpack hangs about 20 mm under the top and ends up 0.5 mm above the
+  DevKit's USB-C ports. That's why only flat wires fit in there. For more room, set
+  `CASE_H_FOR["lcd"] = 48`.
+- **Knob + Slider:** the slide pots sit beside the Zero, not over it, so the case could be
+  lower. It's 35 mm so its top lines up with the brain's.
+- **Button Matrix:** 30 mm, 5 mm more than the aluminium version, for the hand wiring and
+  the Zero on perfboard.
+
+`check_fit.py` prints the gaps that are left in each case.
 
 ## Options
 
-Set these in `brain_case.py`:
-
-- `MAGNETS = True`: four pockets for 6×2 mm magnets in each side wall, for when modules exist.
-- `SIDE_WINDOWS = True`: a cable window in each side wall, for the module connectors.
-- `KNOB_SHAFT = "round"`: a plain round hole for knurled encoder shafts (friction fit).
+- `SIDE_WINDOWS = True` (`brain_case.py`, breadboard only): a cable window in each side wall.
+- `KNOB_SHAFT = "round"` (`brain_case.py`): a plain round hole for knurled encoder shafts
+  (friction fit). The module knobs follow it.
+- `LED_SKIN = 0` (`module_case.py`): no LED recesses in the Knob + Slider's top.
 
 ## Rebuilding from scratch
 
@@ -259,13 +394,15 @@ Set these in `brain_case.py`:
 cd Hardware/cad
 uv venv --python 3.11 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
-.venv/bin/python brain_case.py          # exports/lcd/ and exports/oled/
-.venv/bin/python brain_case.py oled     # just one version
-.venv/bin/python test_coupon.py         # exports/test_coupon.*
-.venv/bin/python check_fit.py           # collision check + previews/, both versions
-.venv/bin/python check_fit.py oled --check   # one version, check only
+.venv/bin/python brain_case.py                 # all four brain versions into exports/
+.venv/bin/python brain_case.py oled perfboard  # just one
+.venv/bin/python module_case.py                # both modules ("fader" or "buttons" for one)
+.venv/bin/python test_coupon.py                # exports/test_coupon.*
+.venv/bin/python check_fit.py                  # collision check + previews/, everything
+.venv/bin/python check_fit.py oled perfboard --check   # one brain version, check only
+.venv/bin/python check_fit.py modules          # both modules
 ```
 
 `check_fit.py` exits non-zero if any printed part overlaps a stand-in part. The stand-ins
-are boxes from typical datasheet sizes, and jumper wires aren't modelled, so do a dry fit
-before you screw everything down.
+are boxes from typical datasheet sizes, and wires aren't modelled, so do a dry fit before
+you screw everything down.

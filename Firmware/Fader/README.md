@@ -14,6 +14,8 @@ The brain's side is in [`Brain/Brain.ino`](../Brain/Brain.ino) (`addNextModule`,
 
 ## Hardware
 
+The full parts list, for the breadboard, the perfboard and the finished module, is in [`Hardware/module-parts.md`](../../Hardware/module-parts.md). For the perfboard stage, the hole-by-hole wiring is in [`Hardware/wiring/knob-slider-perfboard.svg`](../../Hardware/wiring/knob-slider-perfboard.svg) and the printed case in [`Hardware/cad`](../../Hardware/cad/README.md). The pins are the same as on the breadboard.
+
 - **Board:** Waveshare **RP2040-Zero**, 23.5 × 18 mm.
   - It programs over its own USB-C, with no extra programmer.
   - Its edge pads solder flat onto the module's carrier board.
