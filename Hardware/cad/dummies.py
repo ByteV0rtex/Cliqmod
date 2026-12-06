@@ -22,25 +22,28 @@ def breadboard() -> Part:
 def perfboard() -> Part:
     """The 60 x 80 perfboard, plus the two 22-pin female headers the DevKit plugs into."""
     y_mid = bc.DK_BACK_Y - bc.DK_L / 2
-    headers = [_box(2.54, 22 * 2.54, bc.FEMALE_H, at=(sx * 11.43, y_mid, bc.PB_TOP)) for sx in (-1, 1)]
+    headers = [_box(2.54, 22 * 2.54, bc.FEMALE_H, at=(bc.DK_X + sx * bc.DK_ROW_PITCH / 2, y_mid, bc.PB_TOP))
+               for sx in (-1, 1)]
     return _union([shared.perfboard_dummy(0, bc.PB_CY, bc.PB_W, bc.PB_L, bc.PB_TOP), *headers])
 
 
 def devkit() -> Part:
-    """ESP32-S3-DevKitC-1, USB end toward the back (the USB-C shells overhang the PCB by
+    """ESP32-S3 board (DevKitC-1 style, wider), USB end toward the back (the USB-C shells overhang the PCB by
     about 1 mm). On the breadboard its pin-header plastic sits between it and the board;
     in the perfboard version its pins go into the female headers."""
     z0 = bc.DK_Z                                           # PCB underside
     y_back = bc.DK_BACK_Y
     y_mid = y_back - bc.DK_L / 2
+    x0 = bc.DK_X
     parts = [
-        _box(bc.DK_W, bc.DK_L, 1.6, at=(0, y_mid, z0)),                                # PCB
-        _box(18.0, 25.5, 3.2, at=(0, y_back - bc.DK_L + 25.5 / 2, z0 + 1.6)),          # module + antenna
-        *[_box(8.94, 7.35, 3.26, at=(x, y_back + bc.DK_USB_OVERHANG - 7.35 / 2, z0 + 1.6))
+        _box(bc.DK_W, bc.DK_L, 1.6, at=(x0, y_mid, z0)),                               # PCB
+        _box(18.0, 25.5, 3.2, at=(x0, y_back - bc.DK_L + 25.5 / 2, z0 + 1.6)),         # module + antenna
+        *[_box(8.94, 7.35, 3.26, at=(x0 + x, y_back + bc.DK_USB_OVERHANG - 7.35 / 2, z0 + 1.6))
           for x in (-7.0, 7.0)],                                                        # USB-C
     ]
     if bc.BOARD == "breadboard":
-        parts += [_box(2.54, 55.9, bc.DK_HEADER_GAP, at=(sx * 11.43, y_mid, z0), align=(C, C, MAX))
+        parts += [_box(2.54, 55.9, bc.DK_HEADER_GAP, at=(x0 + sx * bc.DK_ROW_PITCH / 2, y_mid, z0),
+                       align=(C, C, MAX))
                   for sx in (-1, 1)]                                                    # header plastic
     return _union(parts)
 
@@ -100,12 +103,12 @@ def ky040() -> Part:
     pcb_top = bc.ENC_MOUNT_Z - bh
     board_back = y + 5.0 + 16.0
     shaft_len = bc.ENC_SHAFT_L - bc.ENC_BUSHING_L
-    shaft = _cyl(6.0, shaft_len, at=(0, y, bc.ENC_MOUNT_Z + bc.ENC_BUSHING_L))
-    flat = _box(6.0, 6.0, 7.0, at=(1.5 + 3.0, y, bc.SHAFT_TOP - 7.0))      # D-flat, top 7 mm
+    shaft = bc.encoder_shaft(0, y, bc.ENC_MOUNT_Z + bc.ENC_BUSHING_L, shaft_len)
     parts = [
         _box(bw, bd, bh, at=(0, y, bc.ENC_MOUNT_Z), align=(C, C, MAX)),
         _cyl(7.0, bc.ENC_BUSHING_L, at=(0, y, bc.ENC_MOUNT_Z)),
-        shaft - flat,
+        shaft,
+        bc.encoder_tab(0, y, bc.ENC_MOUNT_Z),
         _box(19.0, 32.0, 1.6, at=(0, y + 5.0, pcb_top), align=(C, C, MAX)),
         _box(19.0, 32.0, 1.5, at=(0, y + 5.0, pcb_top - 1.6), align=(C, C, MAX)),   # solder joints
         _box(12.7, 2.5 + 3.0, 2.5, at=(0, board_back - 2.5 + (2.5 + 3.0) / 2, pcb_top)),  # header, cut

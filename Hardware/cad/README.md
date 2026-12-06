@@ -82,15 +82,15 @@ Brain, all versions (`brain_case.py`):
 
 | Parameter | What to measure | Default |
 |---|---|---|
-| `DK_L` | DevKit length | 69 |
+| `DK_L`, `DK_W` | DevKit length (antenna included) and width | 63.2 × 28.2 |
 | `SW_HEIGHT` | tactile switch: body bottom to top of the button | 7.3 |
-| `ENC_BODY` | encoder: metal body width, depth, height | 12 × 12.5 × 6.5 |
-| `ENC_SHAFT_L` | encoder: shaft tip above the top face of its metal body | 20 |
-| `ENC_BUSHING_L` | encoder: threaded part above the body | 7 |
-| `KNOB_SHAFT` | encoder shaft: `"D"` (one flat side) or `"round"` (knurled/splined) | `"D"` |
+| `ENC_BODY` | encoder: body width, depth, height (no legs) | 12 × 13 × 6 |
+| `ENC_SHAFT_L` | encoder: shaft tip above the top face of its metal body | 16 |
+| `ENC_BUSHING_L` | encoder: threaded part above the body | 7.5 |
+| `KNOB_SHAFT` | encoder shaft: `"D"` (one flat side) or `"round"` (knurled/splined) | `"round"` |
 
-The case is modelled with the encoder on a KY-040 board. A bare EC11 is smaller and fits
-the same hole and pocket; solder wires straight to its legs.
+The numbers above are from the encoders and DevKit actually used. The encoder is a bare EC11:
+solder wires straight to its legs.
 
 Breadboard versions: `BB_L`, `BB_W`, the breadboard's length and width (≤ 84 mm long),
 default 82.6 × 54.6.
@@ -167,7 +167,7 @@ Try each part in its row of holes, then copy the size that fits best:
 | M3 tap 2.5–2.7 | the same for M3 | `M3_TAP_D` |
 | M3 3.2 / 3.4 | M3 screw passes through; the flat head sits flush | `M3_CLEAR_D` |
 | MAG 6.0–6.4 | 6×2 mm magnet presses in and stays | `MAGNET_D` (shared) |
-| insert 4.0 / 4.2 | M3 heat-set insert (for later) | — |
+| KNOB 5.7–6.1 | push the knurled encoder shaft in up to its thread: a firm push, and turning the coupon like a knob clicks the encoder instead of slipping | `KNOB_KNURL_D` |
 | MX 13.9–14.2 | an MX switch clicks into the 1.5 mm plate and holds | `MX_CUT` (modules) |
 | KEY 1.30–1.45 | push a switch's stem into the little cross socket: a firm push on, no wobble, pulls off by hand | `KEY_CROSS_W` (modules) |
 
@@ -257,8 +257,9 @@ and don't crank them.
      its pocket and screw the board to the four short posts with M2×4. The posts are 0.2 mm
      short, so the screws pull the glass against the window. Snug only: the glass is
      glued to the board and doesn't like being squeezed.
-3. **Encoder:** push the bushing up through its hole from inside, with the metal body in
-   the square pocket (that stops it turning). Washer and nut on top. Knob on last.
+3. **Encoder:** push the bushing up through its hole from inside, with the 3 legs toward
+   the back of the case, so the small tab on the body's top drops into its notch. The
+   square pocket and the tab stop it turning. Washer and nut on top. Knob on last.
 4. **Buttons:**
    - Solder wires to two legs of each switch (one leg per side).
    - Drop a plunger into each hole from inside, cap first.
@@ -333,8 +334,8 @@ and don't crank them.
    it). Cut the header's pins to ~3 mm first. Screw it down with 4× M2.5×6.
 2. **LED strips** (optional): stick one into the recess beside each fader, LEDs facing the
    top.
-3. **Encoders:** bushing up through its hole from inside, body in the square pocket. Washer
-   and nut on top, knob on last.
+3. **Encoders:** bushing up through its hole from inside, 3 legs toward the back so the tab
+   drops into its notch. Washer and nut on top, knob on last.
 4. **Joint:** connectors and magnets as on the brain.
 5. **Perfboard:** solder it from [`wiring/knob-slider-perfboard.svg`](../wiring/knob-slider-perfboard.svg),
    with the three wires that run under the Zero before the Zero goes on. Screw it onto the
@@ -384,8 +385,8 @@ half sets the height:
 ## Options
 
 - `SIDE_WINDOWS = True` (`brain_case.py`, breadboard only): a cable window in each side wall.
-- `KNOB_SHAFT = "round"` (`brain_case.py`): a plain round hole for knurled encoder shafts
-  (friction fit). The module knobs follow it.
+- `KNOB_SHAFT = "D"` (`brain_case.py`): a D-shaped hole for 6 mm D-shaft encoders, instead
+  of the push fit on a knurled shaft. The module knobs follow it.
 - `LED_SKIN = 0` (`module_case.py`): no LED recesses in the Knob + Slider's top.
 
 ## Rebuilding from scratch

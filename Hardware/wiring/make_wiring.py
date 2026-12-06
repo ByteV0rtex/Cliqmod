@@ -374,8 +374,9 @@ def brain():
     s = SVG(W, H)
     s.text(30, 38, "Cliqmod brain, stage 2: perfboard wiring (OLED version)", 21, weight="bold")
     s.text(30, 60, "6 × 8 cm perfboard (20 × 28 holes) seen from the parts side, its back edge (USB-C) at the top. "
-           "The ESP32-S3-DevKitC-1 plugs into two 22-pin female headers (dashed outline),", 12.5, fill="#555")
-    s.text(30, 77, "so everything under it is soldered first. Holes: C = column, R = row, counted from the top-left hole.",
+           "The ESP32-S3 board plugs into two 22-pin female headers (dashed outline),", 12.5, fill="#555")
+    s.text(30, 77, "10 holes apart, so everything under it is soldered first. Holes: C = column, R = row, counted from the "
+           "top-left hole.",
            12.5, fill="#555")
 
     b = Board(s, 300, 125, 60.0, 80.0, 20, 28, 8.2, "6 × 8 cm perfboard on the four posts of the base plate")
@@ -392,23 +393,24 @@ def brain():
     for r, val, c in ((3, "4k7", SCL), (4, "4k7", SDA), (5, "4k7", SCL), (6, "4k7", SDA), (12, "10k", INT), (13, "10k", INT)):
         b.resistor((13, r), (10, r), val)
         b.bridge((13, r), (14, r), c)
-    # GND rail along the front, fed from the DevKit's GND (J3 pin 1)
-    b.bridge((2, 23), (17, 23), GND)
-    b.bridge((5, 21), (5, 23), GND)
+    # GND rail along the front, fed from the DevKit's GND (J3 pin 1). Row 25 keeps it out from
+    # under the antenna, which overhangs rows 22-24: copper there would detune the WiFi.
+    b.bridge((2, 25), (17, 25), GND)
+    b.bridge((4, 21), (4, 25), GND)
 
     # OLED header (left): five signals straight onto the DevKit, plus 3V3 and GND
     for r in range(13, 18):
-        b.bridge((2, r), (5, r), DISP)
+        b.bridge((2, r), (4, r), DISP)
     b.bridge((2, 18), (3, 18), V33)
     b.jumper((3, 18), (9, 18), V33, bottom=True)
     b.bridge((9, 18), (10, 18), V33)
-    b.bridge((2, 19), (2, 23), GND)
+    b.bridge((2, 19), (2, 25), GND)
     b.male_pins(2, 13, 19, {13: "D0", 14: "D1", 15: "CS", 16: "DC", 17: "RES", 18: "VCC", 19: "GND"})
 
     # controls header (right): encoder and buttons straight onto the DevKit
     for r in range(14, 19):
         b.bridge((14, r), (17, r), ENC_A if r >= 16 else ROW)
-    b.bridge((17, 19), (17, 23), GND)
+    b.bridge((17, 19), (17, 25), GND)
     b.male_pins(17, 14, 20, {14: "BR", 15: "BL", 16: "SW", 17: "B", 18: "A", 19: "GND", 20: "GND"})
 
     # connector landings (pin 7 ADDR in R5 … pin 1 5V in R11), and pads beside the DevKit
@@ -420,34 +422,35 @@ def brain():
     b.bridge((14, 1), (16, 1), V5)
     for r, c in ((3, SCL), (4, SDA), (5, SCL), (6, SDA), (11, ADDR), (12, INT), (13, INT)):
         b.bridge((14, r), (15, r), c)
-    b.bridge((4, 1), (5, 1), GND)
-    b.bridge((4, 4), (5, 4), ADDR)
+    b.bridge((3, 1), (4, 1), GND)
+    b.bridge((3, 4), (4, 4), ADDR)
     # right port: GPIO 12 / 13 / 17 / 21
     b.jumper((19, 11), (16, 1), V5)
     b.jumper((19, 10), (16, 0), GND)
     b.jumper((19, 9), (15, 4), SDA)
     b.jumper((19, 8), (15, 3), SCL)
     b.jumper((19, 7), (15, 12), INT)
-    b.jumper((19, 5), (4, 4), ADDR, bottom=True, bulge=0.6)
+    b.jumper((19, 5), (3, 4), ADDR, bottom=True, bulge=0.6)
     # left port: GPIO 10 / 11 / 16 / 18
     b.jumper((0, 11), (15, 1), V5, bottom=True, bulge=-1.2)
-    b.jumper((0, 10), (4, 1), GND)
+    b.jumper((0, 10), (3, 1), GND)
     b.jumper((0, 9), (15, 6), SDA, bottom=True, bulge=1.0)
     b.jumper((0, 8), (15, 5), SCL, bottom=True, bulge=0.4)
     b.jumper((0, 7), (15, 13), INT, bottom=True, bulge=-0.3)
     b.jumper((0, 5), (15, 11), ADDR, bottom=True, bulge=-0.8)
 
     # the DevKit on top, and its female headers (socket names printed on them)
-    x0, y0 = b.mm(b.mx + 3.6 * 2.54, -0.8)
-    x1, y1 = b.mm(b.mx + 15.4 * 2.54, 68.0)
+    # 28.2 x 63.2 board centred on column 9, its USB end 2.0 mm behind its first pins (row 0)
+    x0, y0 = b.mm(b.mx + 9 * 2.54 - 28.2 / 2, b.my - 2.0)
+    x1, y1 = b.mm(b.mx + 9 * 2.54 + 28.2 / 2, b.my - 2.0 + 63.2)
     with s.on("parts"):
         s.rect(x0, y0, x1 - x0, y1 - y0, fill="#26357a", stroke="#26357a", sw=2, rx=4, opacity=0.12, dash="8 5")
     with s.on("labels"):
-        s.text((x0 + x1) / 2, y0 - 6, "DevKit's USB-C ports: line them up with this edge", 11, anchor="middle",
+        s.text((x0 + x1) / 2, y0 - 6, "DevKit's USB-C end", 11, anchor="middle",
                weight="bold", fill="#26357a", halo=True)
         s.text((x0 + x1) / 2, y1 - 6, "DevKit outline (antenna end)", 10.5, anchor="middle", fill="#26357a",
                halo=True)
-    b.header(5, 0, 21, J3)
+    b.header(4, 0, 21, J3)
     b.header(14, 0, 21, J1)
 
     # off-board parts, pins lined up with their rows
@@ -486,9 +489,11 @@ def brain():
     yy = legend(s, tx, yy + 32, extra=[("encoder", ENC_A), ("buttons", ROW), ("display", DISP)])
     yy = notes(s, tx, yy + 26, [
         "Order: the 3V3 rail, the six pull-ups and the dashed (bottom-side) wires first, then the female headers.",
-        "Female headers as far back as the DevKit allows: its USB-C ports must line up with the board's back edge "
-        "to reach the opening in the back wall.",
+        "Both female headers start in the first row (R0). That puts the DevKit's USB-C ports where the opening in "
+        "the back wall expects them, about 3.7 mm in from the board's back edge.",
         "Pull-ups go to 3V3, never to 5V: the ESP32-S3's pins aren't 5 V tolerant.",
+        "Keep rows R22-R24 between the headers free of wire: the DevKit's antenna hangs over them, and copper "
+        "underneath weakens the WiFi. That's why the GND rail runs along R25.",
         "Pin 1 (5V) of both connectors is at the front of the case. Solder both halves' leads in the same order.",
         "LCD version: LCD VCC to 5V, GND to GND, SDA / SCL through the BSS138 level shifter to the left port's "
         "SDA / SCL (GPIO 10 / 11). It shares that bus with the left-hand modules.",

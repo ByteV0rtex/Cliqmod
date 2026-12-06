@@ -231,8 +231,7 @@ def _fader_features(adds: list, cuts: list) -> None:
                 adds.append(_box(SP_STANDOFF, SP_STANDOFF, SP_STANDOFF_L + 0.5, at=(x, y, SP_BOARD_TOP)))
                 cuts.append(_cyl(M25_TAP_D, SP_STANDOFF_L + 1.0, at=(x, y, SP_BOARD_TOP - 0.01)))
         # encoder: bushing hole, and the anti-rotation pocket for its body (as on the brain)
-        cuts.append(_cyl(ENC_HOLE_D, TOP_T + 2, at=(cx, ENC_Y, Z_IN - 1)))
-        cuts.append(_box(ENC_POCKET, ENC_POCKET, ENC_POCKET_DEPTH + 1, at=(cx, ENC_Y, Z_IN - 1)))
+        cuts += bc.encoder_cuts(cx, ENC_Y, Z_IN)
         # LED strip recess
         if LED_SKIN > 0:
             cuts.append(_box(LED_W, LED_L, TOP_T - LED_SKIN + 1, at=(sx * LED_X, FADER_CY, Z_IN - 1)))
@@ -383,12 +382,11 @@ def encoder(sx: int) -> Part:
     """Bare EC11 in its pocket, legs cut to ~5 mm with wires soldered on."""
     bw, bd, bh = bc.ENC_BODY
     cx = sx * COL_X
-    shaft_top = ENC_MOUNT_Z + bc.ENC_SHAFT_L
-    flat = _box(6.0, 6.0, 7.0, at=(cx + 1.5, ENC_Y, shaft_top - 7.0), align=(MIN, C, MIN))  # D-flat, last 7 mm
     parts = [
         _box(bw, bd, bh, at=(cx, ENC_Y, ENC_MOUNT_Z), align=(C, C, MAX)),
         _cyl(7.0, bc.ENC_BUSHING_L, at=(cx, ENC_Y, ENC_MOUNT_Z)),
-        _cyl(6.0, bc.ENC_SHAFT_L - bc.ENC_BUSHING_L, at=(cx, ENC_Y, ENC_MOUNT_Z + bc.ENC_BUSHING_L)) - flat,
+        bc.encoder_shaft(cx, ENC_Y, ENC_MOUNT_Z + bc.ENC_BUSHING_L, bc.ENC_SHAFT_L - bc.ENC_BUSHING_L),
+        bc.encoder_tab(cx, ENC_Y, ENC_MOUNT_Z),
         _box(10.0, 1.0, ENC_LEGS, at=(cx, ENC_Y - bd / 2 + 0.5, ENC_MOUNT_Z - bh), align=(C, C, MAX)),  # legs
         _box(10.0, 1.0, ENC_LEGS, at=(cx, ENC_Y + bd / 2 - 0.5, ENC_MOUNT_Z - bh), align=(C, C, MAX)),
     ]

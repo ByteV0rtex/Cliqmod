@@ -14,7 +14,9 @@ matching COUPON parameter: brain_case.py, or module_case.py for MX and KEY.
   M2 1.5-1.7         M2_TAP_D       M2 screw self-taps firmly (OLED version)
   M2.5 2.0-2.2       M25_TAP_D      M2.5 screw self-taps firmly without splitting the boss
   M3 2.5-2.7         M3_TAP_D       same for M3
-  HS 4.0 / 4.2       (future)       M3 heat-set inserts (most need 4.0-4.2)
+  KNOB 5.7-6.1       KNOB_KNURL_D   knurled encoder shaft: push it in up to the threaded part. It
+                                    should take a firm push, and turning the coupon like a knob
+                                    should click the encoder, not slip on the shaft
   MX 13.9-14.2       MX_CUT         MX switch clips into the 1.5 mm section and doesn't wobble
   KEY 1.30-1.45      KEY_CROSS_W    keycap stem: push a switch's stem in. It should take a firm
                                     push, not wobble or drop off, and still pull off by hand
@@ -77,19 +79,26 @@ def coupon() -> Part:
         label(f"{d:.1f}", x, y - 8.5)
     label("MAG", 32, y + 8.5)
 
-    # Row 3: 8 mm bosses for self-tapping screws and heat-set inserts
+    # Row 3: 8 mm bosses for self-tapping screws, then the knob's bore for a knurled shaft
+    # (blind, as deep as in the knob, on thicker bosses so the press fit can't split them)
     y = -12.0
     holes = [("M2", 1.5), ("M2", 1.6), ("M2", 1.7),
              ("M2.5", 2.0), ("M2.5", 2.1), ("M2.5", 2.2),
-             ("M3", 2.5), ("M3", 2.6), ("M3", 2.7), ("HS", 4.0), ("HS", 4.2)]
-    pitch = 10.9
-    xs = [-54.5 + pitch * i for i in range(len(holes))]
+             ("M3", 2.5), ("M3", 2.6), ("M3", 2.7)]
+    pitch = 10.0
+    xs = [-57.0 + pitch * i for i in range(len(holes))]
     for x, (kind, d) in zip(xs, holes):
         adds.append(_cyl(8.0, 8.0, at=(x, y, T - 0.01)))
         cuts.append(_cyl(d, 8.0 + 0.01, at=(x, y, T + 0.6)))
         label(f"{d:.1f}", x, y - 8.0)
-    for text, i in (("M2 tap", 1), ("M2.5 tap", 4), ("M3 tap", 7), ("insert", 9.5)):
+    for text, i in (("M2 tap", 1), ("M2.5 tap", 4), ("M3 tap", 7)):
         label(text, xs[0] + pitch * i, y - 13.0)
+    kxs = [35.0 + 11.0 * i for i in range(3)]
+    for x, d in zip(kxs, (5.7, 5.9, 6.1)):
+        adds.append(_cyl(10.0, 8.0, at=(x, y, T - 0.01)))
+        cuts.append(_cyl(d, 8.0 + 0.01, at=(x, y, T + 0.6)))
+        label(f"{d:.1f}", x, y - 9.0)
+    label("KNOB", kxs[1], y - 13.0)
 
     # Row 4: MX switch cutouts in a 1.5 mm section (pocket from the top, so no bridging)
     y = -37.0
@@ -111,7 +120,7 @@ def coupon() -> Part:
                     .moved(Location((x, ys, 0))))
         label(f"{w:.2f}", x, y - 3.0)
     label("KEY", 39.0, y - 10.5)
-    label("cliqmod fit test v2", 39.0, y - 16.5)
+    label("cliqmod fit test v3", 39.0, y - 16.5)
 
     part = _box(W, D, T)
     part = fillet(part.edges().filter_by(Axis.Z), 4.0)

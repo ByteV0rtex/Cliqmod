@@ -74,7 +74,7 @@ Each module is an RP2040-Zero on a 4 × 6 cm perfboard, in a printed case with t
 
 | Part | Qty | Notes |
 |---|---|---|
-| EC11 encoder with push switch, 20 mm shaft | 2 | Bare encoder. The printed knob fits a 6 mm D-shaft. |
+| EC11 encoder with push switch, 15–20 mm shaft | 2 | Bare encoder. The printed knob is a push fit on a 6 mm knurled shaft (the coupon's KNOB row picks the bore); set `KNOB_SHAFT` to `"D"` for a D-shaft. |
 | 10K slide-pot module, 60 mm travel | 2 | The "Slide Pot" Arduino module: a real fader on its own board, with four mounting holes, a 4-pin header and a cap. The faders are bought, not printed. Measure the board, its hole pitch and the header position before printing (`SP_*` in `module_case.py`). |
 | M2.5 × 6 pan-head screws | 8 | Slide-pot boards onto their standoffs |
 | WS2812B strip, 144 LEDs/m, 10 mm wide | 2 × 8 LEDs | Optional. Sits in a recess beside each fader and glows through the top. |

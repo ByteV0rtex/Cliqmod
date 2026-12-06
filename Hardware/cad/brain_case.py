@@ -74,8 +74,11 @@ BB_RAIL_L = 50.0
 BB_STOP_H = 2.5        # stop along the plate's back edge: holds the breadboard (and the
                        # DevKit's USB-C ports) clear of the back wall while the plate goes in
 
-DK_W = 25.4            # MEASURE. ESP32-S3-DevKitC-1 N16R8
-DK_L = 69.0            # MEASURE. Clones run 63-69
+DK_W = 28.2            # Measured. ESP32-S3 N16R8 (the DevKitC-1 itself is 25.4)
+DK_L = 63.2            # Measured, antenna included: 57.0 of PCB, the module's antenna overhangs
+DK_ROW_PITCH = 25.4    # Measured (26 across the pins). Its two pin rows are 10 holes apart
+DK_X = -1.27           # so the rows can't straddle the perfboard's centre: they sit in its
+                       # columns 4 and 14 (of 0-19), and the board half a hole left of centre
 DK_HEADER_GAP = 2.5    # pin-header plastic between breadboard top and DevKit PCB
 DK_USB_ABOVE = 1.6 + 1.6   # DevKit underside to the USB-C centre line
 USB_CUT_W = 32.0       # one opening for both USB-C ports and their plug bodies
@@ -89,8 +92,11 @@ PB_W, PB_L = 60.0, 80.0    # MEASURE. 6 x 8 cm perfboard: across (x), front to b
 PB_BACK_GAP = 0.6          # its back edge to the inside of the back wall. As far back as it
                            # goes, so the DevKit's USB-end pins still land on its first rows.
 FEMALE_H = 8.5             # MEASURE. Female-header height: perfboard top to DevKit underside
-DK_USB_GAP = 1.2           # the DevKit's USB-C shells to the inside of the back wall
-DK_USB_OVERHANG = 1.0      # USB-C shells beyond the DevKit's PCB
+PB_ROWS = 28               # its hole rows, front to back (20 x 28 on the 6 x 8 board)
+DK_PIN1 = 2.0              # Measured (2.3 to the far side of the pin): the DevKit's USB end to
+                           # the centres of its first pins. The headers start in the perfboard's
+                           # first row, so this sets how far in from the back wall the ports sit.
+DK_USB_OVERHANG = 0.0      # Measured: the USB-C shells end flush with the DevKit's PCB
 
 # =============================================================================== LCD
 # 1602 character LCD (HD44780) with a PCF8574 I2C backpack soldered on the back.
@@ -132,13 +138,17 @@ M2_TAP_D = 1.6              # COUPON. M2 screw driven straight into plastic
 # =============================================================================== controls
 CONTROLS_Y = -24.0     # the encoder and both buttons sit on this line
 
-# EC11 encoder on a KY-040 board, held by its M7 nut on top
+# bare EC11 encoder, wires on its legs, held by its M7 nut on top
 ENC_HOLE_D = 7.4       # COUPON
-ENC_POCKET = 13.0      # square pocket for the encoder body, stops it turning
-ENC_POCKET_DEPTH = 0.8  # leaves 1.6 mm of plate, so the nut gets enough thread
-ENC_BODY = (12.0, 12.5, 6.5)  # MEASURE. EC11 body w, d, h
-ENC_BUSHING_L = 7.0    # MEASURE (5-7). Threaded bushing above the body
-ENC_SHAFT_L = 20.0     # MEASURE. Shaft tip above the body's top face
+ENC_POCKET = 13.6      # square pocket for the 12 x 13 body (either way round), stops it turning
+ENC_POCKET_DEPTH = 0.5  # leaves 1.9 mm of plate, plenty of thread for the nut, and room for the tab
+ENC_BODY = (12.0, 13.0, 6.0)  # Measured. EC11 body w, d, h (legs not included)
+ENC_BUSHING_L = 7.5    # Measured. Threaded bushing above the body
+ENC_SHAFT_L = 16.0     # Measured. Shaft tip above the body's top face
+ENC_TAB = (1.0, 1.0, 1.0)  # Measured roughly. Solid anti-rotation tab on the body's top, over the
+                           # 3 legs: w, d, h. The 3 legs face the back (+y), so the tab does too.
+ENC_TAB_NOTCH_W = 3.5  # its notch, across. Runs from the bushing hole out to the pocket wall.
+ENC_TAB_CLEAR = 0.4    # notch depth above the tab
 
 # 12 x 12 x 7.3 tactile switches under printed plungers
 BTN_X = 25.0           # buttons at x = -BTN_X (left) and +BTN_X (right)
@@ -167,8 +177,10 @@ PLG_REST_GAP = 0.2     # flange to top plate at rest. If the stack is a hair lon
 KNOB_D = 22.0
 KNOB_GAP = 1.0         # knob bottom to the top surface, pushed fully onto the shaft
 KNOB_TOP_SKIN = 1.2
-KNOB_SHAFT = "D"       # MEASURE. "D" = 6 mm D-shaft. "round" = knurled shaft, friction fit
-KNOB_SHAFT_D = 6.1
+KNOB_SHAFT = "round"   # Measured. "D" = 6 mm D-shaft. "round" = knurled shaft, friction fit
+KNOB_SHAFT_D = 6.1     # bore for a D-shaft
+KNOB_KNURL_D = 5.9     # COUPON. Bore for a knurled (split) shaft: a firm push on, no slipping
+KNOB_KNURL_GRIP = 5.0  # at least this much knurled shaft inside the knob
 KNOB_FLAT = 4.6        # across the flat (the shaft is 4.5)
 KNOB_FLAT_LEN = 6.0    # the D only grips the top of the shaft, where the flat is
 KNOB_NUT_RECESS_D = 12.5  # clears the M7 nut and washer
@@ -220,7 +232,7 @@ def _derive() -> None:
         DK_BACK_Y = BB_BACK_Y                              # its USB end, PCB edge
     else:
         DK_Z = PB_TOP + FEMALE_H
-        DK_BACK_Y = IN_Y - DK_USB_GAP - DK_USB_OVERHANG
+        DK_BACK_Y = PB_CY + (PB_ROWS - 1) * 2.54 / 2 + DK_PIN1     # first pins in the first row
     USB_Z = DK_Z + DK_USB_ABOVE
     PLATE_LABEL = PLATE_LABEL_FOR[BOARD]
     VERSION = f"{DISPLAY}-{BOARD}"
@@ -242,11 +254,17 @@ def _check() -> None:
         assert PB_W / 2 - PB_HOLE_INSET + PB_POST_D / 2 < IN_X - BOSS, "perfboard posts hit the corner bosses"
         assert PB_W / 2 < IN_X - joint_reach(WALL) - CONN_TAILS, "perfboard runs into the connector tails"
         assert not SIDE_WINDOWS, "SIDE_WINDOWS is for the breadboard base; the perfboard one has connectors"
+        assert DK_BACK_Y + DK_USB_OVERHANG < IN_Y - 0.3, "the DevKit's USB-C ports hit the back wall"
     assert BTN_X + BRK_W / 2 < IN_X - BOSS or abs(CONTROLS_Y) + BRK_D / 2 < IN_Y - BOSS, \
         "button bracket hits a corner boss"
     assert BTN_X - PLG_FLANGE_D / 2 > ENC_POCKET / 2 + 2, "plunger flange hits the encoder"
-    assert KNOB_RECESS_H + 2.0 < KNOB_H - KNOB_TOP_SKIN - KNOB_FLAT_LEN, \
-        "knob too short for the shaft: the D-flat section would reach the nut recess"
+    assert TOP_T - ENC_POCKET_DEPTH - ENC_TAB[2] - ENC_TAB_CLEAR >= 0.4, "the tab notch nearly breaks through the top"
+    if KNOB_SHAFT == "D":
+        assert KNOB_RECESS_H + 2.0 < KNOB_H - KNOB_TOP_SKIN - KNOB_FLAT_LEN, \
+            "knob too short for the shaft: the D-flat section would reach the nut recess"
+    else:
+        assert KNOB_H - KNOB_TOP_SKIN - KNOB_RECESS_H >= KNOB_KNURL_GRIP, \
+            "knob too short for the shaft: too little knurl above the nut recess"
     assert BRK_STANDOFF_L > 3.0
     if DISPLAY == "lcd":
         assert LCD_PCB_W / 2 + 0.5 < IN_X, "LCD board is wider than the inside of the case"
@@ -360,9 +378,8 @@ def shell() -> Part:
     # Display
     (_lcd_mount if DISPLAY == "lcd" else _oled_mount)(adds, cuts)
 
-    # Encoder: bushing hole and anti-rotation pocket for the body
-    cuts.append(_cyl(ENC_HOLE_D, TOP_T + 2, at=(0, CONTROLS_Y, Z_IN - 1)))
-    cuts.append(_box(ENC_POCKET, ENC_POCKET, ENC_POCKET_DEPTH + 1, at=(0, CONTROLS_Y, Z_IN - 1)))
+    # Encoder: bushing hole, pocket for the body, notch for its tab
+    cuts += encoder_cuts(0, CONTROLS_Y, Z_IN)
 
     # Buttons: plunger holes, and standoffs for the switch brackets
     for sx in (-1, 1):
@@ -458,6 +475,35 @@ def plunger() -> Part:
     return p
 
 
+def encoder_cuts(x: float, y: float, z_in: float) -> list[Part]:
+    """Cuts in the top plate (underside at z_in) for an encoder at (x, y): the bushing hole,
+    the square pocket for the body (it stops the body turning) and the notch for the tab on
+    the body's top. The tab sits over the 3 legs, which face the back (+y)."""
+    notch_l = ENC_POCKET / 2
+    return [
+        _cyl(ENC_HOLE_D, TOP_T + 2, at=(x, y, z_in - 1)),
+        _box(ENC_POCKET, ENC_POCKET, ENC_POCKET_DEPTH + 1, at=(x, y, z_in - 1)),
+        _box(ENC_TAB_NOTCH_W, notch_l, ENC_POCKET_DEPTH + ENC_TAB[2] + ENC_TAB_CLEAR + 1,
+             at=(x, y + notch_l / 2, z_in - 1)),
+    ]
+
+
+def encoder_tab(x: float, y: float, z_top: float) -> Part:
+    """Stand-in for the tab on the encoder body's top (at z_top), near its back edge, for the
+    fit checks."""
+    tw, td, th = ENC_TAB
+    return _box(tw, td, th, at=(x, y + ENC_BODY[1] / 2 - td / 2 - 0.3, z_top))
+
+
+def encoder_shaft(x: float, y: float, z0: float, length: float) -> Part:
+    """Stand-in for the encoder shaft above its bushing, for the fit checks. A knurled shaft
+    is drawn at the knob's bore: its knurls press into it."""
+    if KNOB_SHAFT == "D":
+        flat = _box(6.0, 6.0, 7.0, at=(x + 1.5, y, z0 + length - 7.0), align=(MIN, C, MIN))  # top 7 mm
+        return _cyl(6.0, length, at=(x, y, z0)) - flat
+    return _cyl(min(6.0, KNOB_KNURL_D), length, at=(x, y, z0))
+
+
 def knob() -> Part:
     """Encoder knob. Local origin: centre of the bottom face."""
     k = _cyl(KNOB_D, KNOB_H)
@@ -478,7 +524,7 @@ def knob() -> Part:
                    at=(flat_x - KNOB_SHAFT_D / 2, 0, hole_top - KNOB_FLAT_LEN - 1))
         k = k - round_part - d_part
     else:
-        k = k - _cyl(KNOB_SHAFT_D, hole_top - KNOB_RECESS_H + 0.01, at=(0, 0, KNOB_RECESS_H - 0.01))
+        k = k - _cyl(KNOB_KNURL_D, hole_top - KNOB_RECESS_H + 0.01, at=(0, 0, KNOB_RECESS_H - 0.01))
 
     # pointer groove on top, toward +y (over the D-flat's opposite side)
     k = k - _box(1.2, KNOB_D / 2 - 4.0, 0.7, at=(0, 3.0 + (KNOB_D / 2 - 4.0) / 2, KNOB_H - 0.6))
