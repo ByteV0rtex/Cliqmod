@@ -60,7 +60,7 @@ Each module is an RP2040-Zero on a 4 × 6 cm perfboard, in a printed case with t
 | Waveshare RP2040-Zero | 1 | One per module. The breadboard Zero can move over to the first one. |
 | Perfboard, 4 × 6 cm, 2.54 mm (14 × 20 holes) | 1 | Double-sided, plated holes. Measure the corner-hole positions before printing (`PB_HOLE_INSET`). |
 | 1×40 male pin header, 2.54 mm | 1 strip | Two 9-pin pieces: the Zero plugs straight into the perfboard |
-| 7-pin 2.54 mm magnetic pogo connector pair, straight | 1 pair | Male (spring pins) glued into the **right** wall, female (flat pads) into the **left**, pin 1 at the front. Measure the housing before printing (`CONN_L`, `CONN_H`, `CONN_DEPTH`). |
+| 7-pin 2.54 mm magnetic pogo connector pair, straight | 1 pair | Male (spring pins) glued into the **right** wall, female (flat pads) into the **left**, pin 1 at the front. The cases fit a housing 28 × 4.3 mm, 3.8 mm deep (`CONN_L`, `CONN_H`, `CONN_DEPTH`); measure yours if it comes from another seller. |
 | Neodymium magnets, N52, 6 × 2 mm discs | 8 | 4 per side wall, pressed or glued in. Right wall north pole out, left wall south pole out, on every case. |
 | 1N5817 Schottky diode | 1 | D1: the chain's 5V into the Zero, so the Zero's own USB can't feed the chain |
 | Resistor 330 Ω | 1 | LED data, only with an LED strip |

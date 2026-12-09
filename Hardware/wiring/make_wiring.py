@@ -104,12 +104,13 @@ class Board:
     """A perfboard drawn to scale. Holes are (column, row) from the top-left hole."""
 
     def __init__(self, svg: SVG, x: float, y: float, w_mm: float, l_mm: float, cols: int, rows: int,
-                 px_per_mm: float, label: str):
+                 px_per_mm: float, label: str, hole_inset: float = 2.5, hole_d: float = 1.9):
         self.s, self.x, self.y = svg, x, y
         self.w_mm, self.l_mm, self.cols, self.rows, self.k = w_mm, l_mm, cols, rows, px_per_mm
         self.mx = (w_mm - (cols - 1) * 2.54) / 2
         self.my = (l_mm - (rows - 1) * 2.54) / 2
         self.label = label
+        self.hole_inset, self.hole_d = hole_inset, hole_d
         self.used: set[tuple[int, int]] = set()
 
     @property
@@ -130,9 +131,10 @@ class Board:
         s = self.s
         x1, y1 = self.mm(self.w_mm, self.l_mm)
         s.rect(self.x, self.y, x1 - self.x, y1 - self.y, fill="#e8c98a", stroke="#9b7b3e", sw=2, rx=6)
-        for xm, ym in ((2.5, 2.5), (self.w_mm - 2.5, 2.5), (2.5, self.l_mm - 2.5), (self.w_mm - 2.5, self.l_mm - 2.5)):
+        i = self.hole_inset
+        for xm, ym in ((i, i), (self.w_mm - i, i), (i, self.l_mm - i), (self.w_mm - i, self.l_mm - i)):
             cx, cy = self.mm(xm, ym)
-            s.circle(cx, cy, 0.95 * self.k, fill="#fff", stroke="#9b7b3e", sw=1.5)
+            s.circle(cx, cy, self.hole_d / 2 * self.k, fill="#fff", stroke="#9b7b3e", sw=1.5)
         for c in range(self.cols):
             for r in range(self.rows):
                 hx, hy = self.h(c, r)
@@ -373,13 +375,14 @@ def brain():
     W, H = 1720, 1060
     s = SVG(W, H)
     s.text(30, 38, "Cliqmod brain, stage 2: perfboard wiring (OLED version)", 21, weight="bold")
-    s.text(30, 60, "6 × 8 cm perfboard (20 × 28 holes) seen from the parts side, its back edge (USB-C) at the top. "
+    s.text(30, 60, "6 × 8 cm perfboard (22 × 27 holes) seen from the parts side, its back edge (USB-C) at the top. "
            "The ESP32-S3 board plugs into two 22-pin female headers (dashed outline),", 12.5, fill="#555")
     s.text(30, 77, "10 holes apart, so everything under it is soldered first. Holes: C = column, R = row, counted from the "
            "top-left hole.",
            12.5, fill="#555")
 
-    b = Board(s, 300, 125, 60.0, 80.0, 20, 28, 8.2, "6 × 8 cm perfboard on the four posts of the base plate")
+    b = Board(s, 300, 125, 60.0, 80.0, 22, 27, 8.2, "6 × 8 cm perfboard on the four posts of the base plate",
+              hole_inset=2.35, hole_d=2.7)
     b.draw()
 
     J1 = {0: "GND", 1: "5V", 2: "14", 3: "13", 4: "12", 5: "11", 6: "10", 7: "9", 8: "46", 9: "3", 10: "8",
@@ -388,61 +391,61 @@ def brain():
           11: "37", 12: "38", 13: "39", 14: "40", 15: "41", 16: "42", 17: "2", 18: "1", 19: "RX", 20: "TX", 21: "GND"}
 
     # under the DevKit: 3V3 rail and the six pull-ups
-    b.bridge((10, 3), (10, 21), V33)
-    b.bridge((10, 21), (14, 21), V33)
+    b.bridge((11, 3), (11, 21), V33)
+    b.bridge((11, 21), (15, 21), V33)
     for r, val, c in ((3, "4k7", SCL), (4, "4k7", SDA), (5, "4k7", SCL), (6, "4k7", SDA), (12, "10k", INT), (13, "10k", INT)):
-        b.resistor((13, r), (10, r), val)
-        b.bridge((13, r), (14, r), c)
+        b.resistor((14, r), (11, r), val)
+        b.bridge((14, r), (15, r), c)
     # GND rail along the front, fed from the DevKit's GND (J3 pin 1). Row 25 keeps it out from
     # under the antenna, which overhangs rows 22-24: copper there would detune the WiFi.
-    b.bridge((2, 25), (17, 25), GND)
-    b.bridge((4, 21), (4, 25), GND)
+    b.bridge((3, 25), (18, 25), GND)
+    b.bridge((5, 21), (5, 25), GND)
 
     # OLED header (left): five signals straight onto the DevKit, plus 3V3 and GND
     for r in range(13, 18):
-        b.bridge((2, r), (4, r), DISP)
-    b.bridge((2, 18), (3, 18), V33)
-    b.jumper((3, 18), (9, 18), V33, bottom=True)
-    b.bridge((9, 18), (10, 18), V33)
-    b.bridge((2, 19), (2, 25), GND)
-    b.male_pins(2, 13, 19, {13: "D0", 14: "D1", 15: "CS", 16: "DC", 17: "RES", 18: "VCC", 19: "GND"})
+        b.bridge((3, r), (5, r), DISP)
+    b.bridge((3, 18), (4, 18), V33)
+    b.jumper((4, 18), (10, 18), V33, bottom=True)
+    b.bridge((10, 18), (11, 18), V33)
+    b.bridge((3, 19), (3, 25), GND)
+    b.male_pins(3, 13, 19, {13: "D0", 14: "D1", 15: "CS", 16: "DC", 17: "RES", 18: "VCC", 19: "GND"})
 
     # controls header (right): encoder and buttons straight onto the DevKit
     for r in range(14, 19):
-        b.bridge((14, r), (17, r), ENC_A if r >= 16 else ROW)
-    b.bridge((17, 19), (17, 25), GND)
-    b.male_pins(17, 14, 20, {14: "BR", 15: "BL", 16: "SW", 17: "B", 18: "A", 19: "GND", 20: "GND"})
+        b.bridge((15, r), (18, r), ENC_A if r >= 16 else ROW)
+    b.bridge((18, 19), (18, 25), GND)
+    b.male_pins(18, 14, 20, {14: "BR", 15: "BL", 16: "SW", 17: "B", 18: "A", 19: "GND", 20: "GND"})
 
     # connector landings (pin 7 ADDR in R5 … pin 1 5V in R11), and pads beside the DevKit
     land = {5 + i: p for i, p in enumerate([("ADDR", ADDR), ("RGB", RGB), ("INT", INT), ("SCL", SCL), ("SDA", SDA),
                                             ("GND", GND), ("5V", V5)])}
-    b.landing(0, land)
-    b.landing(19, land)
-    b.bridge((14, 0), (16, 0), GND)
-    b.bridge((14, 1), (16, 1), V5)
+    b.landing(1, land)
+    b.landing(20, land)
+    b.bridge((15, 0), (17, 0), GND)
+    b.bridge((15, 1), (17, 1), V5)
     for r, c in ((3, SCL), (4, SDA), (5, SCL), (6, SDA), (11, ADDR), (12, INT), (13, INT)):
-        b.bridge((14, r), (15, r), c)
-    b.bridge((3, 1), (4, 1), GND)
-    b.bridge((3, 4), (4, 4), ADDR)
+        b.bridge((15, r), (16, r), c)
+    b.bridge((4, 1), (5, 1), GND)
+    b.bridge((4, 4), (5, 4), ADDR)
     # right port: GPIO 12 / 13 / 17 / 21
-    b.jumper((19, 11), (16, 1), V5)
-    b.jumper((19, 10), (16, 0), GND)
-    b.jumper((19, 9), (15, 4), SDA)
-    b.jumper((19, 8), (15, 3), SCL)
-    b.jumper((19, 7), (15, 12), INT)
-    b.jumper((19, 5), (3, 4), ADDR, bottom=True, bulge=0.6)
+    b.jumper((20, 11), (17, 1), V5)
+    b.jumper((20, 10), (17, 0), GND)
+    b.jumper((20, 9), (16, 4), SDA)
+    b.jumper((20, 8), (16, 3), SCL)
+    b.jumper((20, 7), (16, 12), INT)
+    b.jumper((20, 5), (4, 4), ADDR, bottom=True, bulge=0.6)
     # left port: GPIO 10 / 11 / 16 / 18
-    b.jumper((0, 11), (15, 1), V5, bottom=True, bulge=-1.2)
-    b.jumper((0, 10), (3, 1), GND)
-    b.jumper((0, 9), (15, 6), SDA, bottom=True, bulge=1.0)
-    b.jumper((0, 8), (15, 5), SCL, bottom=True, bulge=0.4)
-    b.jumper((0, 7), (15, 13), INT, bottom=True, bulge=-0.3)
-    b.jumper((0, 5), (15, 11), ADDR, bottom=True, bulge=-0.8)
+    b.jumper((1, 11), (16, 1), V5, bottom=True, bulge=-1.2)
+    b.jumper((1, 10), (4, 1), GND)
+    b.jumper((1, 9), (16, 6), SDA, bottom=True, bulge=1.0)
+    b.jumper((1, 8), (16, 5), SCL, bottom=True, bulge=0.4)
+    b.jumper((1, 7), (16, 13), INT, bottom=True, bulge=-0.3)
+    b.jumper((1, 5), (16, 11), ADDR, bottom=True, bulge=-0.8)
 
     # the DevKit on top, and its female headers (socket names printed on them)
-    # 28.2 x 63.2 board centred on column 9, its USB end 2.0 mm behind its first pins (row 0)
-    x0, y0 = b.mm(b.mx + 9 * 2.54 - 28.2 / 2, b.my - 2.0)
-    x1, y1 = b.mm(b.mx + 9 * 2.54 + 28.2 / 2, b.my - 2.0 + 63.2)
+    # 28.2 x 63.2 board centred on column 10, its USB end 2.0 mm behind its first pins (row 0)
+    x0, y0 = b.mm(b.mx + 10 * 2.54 - 28.2 / 2, b.my - 2.0)
+    x1, y1 = b.mm(b.mx + 10 * 2.54 + 28.2 / 2, b.my - 2.0 + 63.2)
     with s.on("parts"):
         s.rect(x0, y0, x1 - x0, y1 - y0, fill="#26357a", stroke="#26357a", sw=2, rx=4, opacity=0.12, dash="8 5")
     with s.on("labels"):
@@ -450,24 +453,24 @@ def brain():
                weight="bold", fill="#26357a", halo=True)
         s.text((x0 + x1) / 2, y1 - 6, "DevKit outline (antenna end)", 10.5, anchor="middle", fill="#26357a",
                halo=True)
-    b.header(4, 0, 21, J3)
-    b.header(14, 0, 21, J1)
+    b.header(5, 0, 21, J3)
+    b.header(15, 0, 21, J1)
 
     # off-board parts, pins lined up with their rows
-    connector_blocks(s, b, 5, 7, 0, 19)
+    connector_blocks(s, b, 5, 7, 1, 20)
     p = b.pitch
     O = Block(s, 40, 175, "1.3\" OLED (on the top)", [("D0", DISP), ("D1", DISP), ("CS", DISP), ("DC", DISP),
                                                        ("RES", DISP), ("VCC", V33), ("GND", GND)],
-              b.h(2, 13)[1], p, side="right")
+              b.h(3, 13)[1], p, side="right")
     for i, name in enumerate(["D0", "D1", "CS", "DC", "RES", "VCC", "GND"]):
-        O.lead(name, b.h(2, 13 + i), ([DISP] * 5 + [V33, GND])[i])
+        O.lead(name, b.h(3, 13 + i), ([DISP] * 5 + [V33, GND])[i])
     E = Block(s, 830, 175, "Encoder + buttons (top)", [("button right", ROW), ("button left", ROW), ("encoder SW", ENC_A),
                                                         ("encoder B", ENC_A), ("encoder A", ENC_A), ("encoder C + SW2", GND),
                                                         ("buttons' other legs", GND)],
-              b.h(17, 14)[1], p, side="left")
+              b.h(18, 14)[1], p, side="left")
     for i, name in enumerate(["button right", "button left", "encoder SW", "encoder B", "encoder A",
                               "encoder C + SW2", "buttons' other legs"]):
-        E.lead(name, b.h(17, 14 + i), ([ROW] * 2 + [ENC_A] * 3 + [GND] * 2)[i])
+        E.lead(name, b.h(18, 14 + i), ([ROW] * 2 + [ENC_A] * 3 + [GND] * 2)[i])
 
     tx = 1060
     rows = [
@@ -490,7 +493,7 @@ def brain():
     yy = notes(s, tx, yy + 26, [
         "Order: the 3V3 rail, the six pull-ups and the dashed (bottom-side) wires first, then the female headers.",
         "Both female headers start in the first row (R0). That puts the DevKit's USB-C ports where the opening in "
-        "the back wall expects them, about 3.7 mm in from the board's back edge.",
+        "the back wall expects them, about 5 mm in from the board's back edge.",
         "Pull-ups go to 3V3, never to 5V: the ESP32-S3's pins aren't 5 V tolerant.",
         "Keep rows R22-R24 between the headers free of wire: the DevKit's antenna hangs over them, and copper "
         "underneath weakens the WiFi. That's why the GND rail runs along R25.",

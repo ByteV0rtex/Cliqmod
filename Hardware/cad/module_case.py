@@ -102,8 +102,10 @@ MX_PITCH = 19.05
 MX_CUT = 14.0          # COUPON. Switch cut-out (the coupon has 13.9-14.2)
 MX_PLATE_T = 1.5       # the switch clips need 1.5 mm; the rest of the top stays TOP_T
 MX_RIB_W, MX_RIB_H = 1.6, 2.0   # stiffening ribs under the plate, between the switches
-MX_BELOW = 5.0         # MEASURE. Switch housing below the plate
+MX_BELOW = 3.8         # Measured. Switch housing below the plate: 5.3 from the seam between its
+                       # halves, less the plate. It rests a little lower, so this errs on the safe side
 MX_PINS = 3.3          # pins below the housing
+MX_POST_D, MX_POST_L = 4.0, 3.0   # the round plastic post in the middle, below the housing
 MX_WIRING = 2.0        # diodes and wires soldered on the pins hang this much lower
 MX_STEM_TOP = 11.6     # stem top above the plate's top face, at rest (Cherry MX datasheet)
 MX_CROSS_H = 3.6       # the cross on top of the stem; a cap's stem sits on the slider below it
@@ -413,6 +415,7 @@ def mx_switch(x: float, y: float) -> Part:
         _box(13.9, 13.9, MX_BELOW, at=(x, y, top - MX_PLATE_T), align=(C, C, MAX)),  # lower housing
         _box(1.2, 1.2, MX_PINS + MX_WIRING, at=(x - 3.81, y + 2.54, top - MX_PLATE_T - MX_BELOW), align=(C, C, MAX)),
         _box(1.2, 1.2, MX_PINS + MX_WIRING, at=(x + 2.54, y + 5.08, top - MX_PLATE_T - MX_BELOW), align=(C, C, MAX)),
+        _cyl(MX_POST_D, MX_POST_L, at=(x, y, top - MX_PLATE_T - MX_BELOW), align=(C, C, MAX)),   # centre post
     ]
     return _union(parts)
 

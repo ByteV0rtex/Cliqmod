@@ -29,7 +29,7 @@ from pathlib import Path
 
 from build123d import *
 
-from shared import (C, MAX, MIN, CONN_TAILS, PB_HOLE_INSET, PB_POST_D, PB_POST_H, PB_T,
+from shared import (C, MAX, MIN, CONN_TAILS, PB_POST_D, PB_POST_H,
                     _box, _cyl, _engrave, _union, joint_features, joint_reach, perfboard_posts)
 
 # =============================================================================== overall
@@ -78,7 +78,7 @@ DK_W = 28.2            # Measured. ESP32-S3 N16R8 (the DevKitC-1 itself is 25.4)
 DK_L = 63.2            # Measured, antenna included: 57.0 of PCB, the module's antenna overhangs
 DK_ROW_PITCH = 25.4    # Measured (26 across the pins). Its two pin rows are 10 holes apart
 DK_X = -1.27           # so the rows can't straddle the perfboard's centre: they sit in its
-                       # columns 4 and 14 (of 0-19), and the board half a hole left of centre
+                       # columns 5 and 15 (of 0-21), and the board half a hole left of centre
 DK_HEADER_GAP = 2.5    # pin-header plastic between breadboard top and DevKit PCB
 DK_USB_ABOVE = 1.6 + 1.6   # DevKit underside to the USB-C centre line
 USB_CUT_W = 32.0       # one opening for both USB-C ports and their plug bodies
@@ -88,11 +88,14 @@ USB_CUT_H = 12.0
 # Stage 2: the DevKit plugs into two 22-pin female headers on a perfboard that also
 # carries the pull-ups and the module-connector wiring. Posts on the base plate hold it.
 BOARD = "perfboard"    # the base being built; switch with use(display, board)
-PB_W, PB_L = 60.0, 80.0    # MEASURE. 6 x 8 cm perfboard: across (x), front to back (y)
+PB_W, PB_L = 60.0, 80.0    # Measured. 6 x 8 cm perfboard: across (x), front to back (y)
+PB_T = 1.4                 # Measured
+PB_HOLE_INSET = 2.35       # Measured: 2.7 mm corner holes, 1.0 mm in from both edges
 PB_BACK_GAP = 0.6          # its back edge to the inside of the back wall. As far back as it
                            # goes, so the DevKit's USB-end pins still land on its first rows.
 FEMALE_H = 8.5             # MEASURE. Female-header height: perfboard top to DevKit underside
-PB_ROWS = 28               # its hole rows, front to back (20 x 28 on the 6 x 8 board)
+PB_COLS, PB_ROWS = 22, 27  # Measured. Its hole grid, centred on the board: 3.3 mm from the long
+                           # edges to the first holes, 7.0 mm from the short ones
 DK_PIN1 = 2.0              # Measured (2.3 to the far side of the pin): the DevKit's USB end to
                            # the centres of its first pins. The headers start in the perfboard's
                            # first row, so this sets how far in from the back wall the ports sit.
@@ -252,6 +255,9 @@ def _check() -> None:
     else:
         assert PB_L / 2 < IN_Y - PLATE_GAP, "perfboard is longer than the inside of the case"
         assert PB_W / 2 - PB_HOLE_INSET + PB_POST_D / 2 < IN_X - BOSS, "perfboard posts hit the corner bosses"
+        col = (DK_X - DK_ROW_PITCH / 2 + (PB_COLS - 1) * 2.54 / 2) / 2.54   # the DevKit's left header
+        assert abs(col - round(col)) < 0.01, "the DevKit's header rows miss the perfboard's holes"
+        assert 22 <= PB_ROWS, "the 22-pin headers don't fit on the perfboard"
         assert PB_W / 2 < IN_X - joint_reach(WALL) - CONN_TAILS, "perfboard runs into the connector tails"
         assert not SIDE_WINDOWS, "SIDE_WINDOWS is for the breadboard base; the perfboard one has connectors"
         assert DK_BACK_Y + DK_USB_OVERHANG < IN_Y - 0.3, "the DevKit's USB-C ports hit the back wall"
@@ -426,7 +432,7 @@ def base_plate() -> Part:
                 plate = plate + _box(14.0, BB_STOP_T, BB_STOP_H,
                                      at=(x, PLATE_HALF_D - BB_STOP_T / 2, PLATE_T - 0.01))
     else:
-        posts, holes = perfboard_posts(0, PB_CY, PB_W, PB_L, PLATE_T)
+        posts, holes = perfboard_posts(0, PB_CY, PB_W, PB_L, PLATE_T, PB_HOLE_INSET)
         plate = _union([plate, *posts])
         for h in holes:
             plate = plate - h

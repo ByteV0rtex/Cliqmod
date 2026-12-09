@@ -100,10 +100,16 @@ Perfboard versions:
 | Parameter | What to measure | Default |
 |---|---|---|
 | `PB_W`, `PB_L` (brain) | perfboard width and length | 60 × 80 |
-| `PB_HOLE_INSET` (shared) | corner-hole centres from the board edges | 2.5 |
+| `PB_COLS`, `PB_ROWS` (brain) | its holes: across, front to back | 22 × 27 |
+| `PB_T`, `PB_HOLE_INSET` (brain) | its thickness; corner-hole centres from the edges | 1.4 / 2.35 |
 | `FEMALE_H` (brain) | female header height: perfboard top to the DevKit's underside | 8.5 |
-| `CONN_L`, `CONN_H` (shared) | connector housing length (magnets included) and height | 30 × 5 |
-| `CONN_DEPTH` (shared) | connector housing depth, face to back, without pins or tails: male / female | 6 / 5 |
+| `CONN_L`, `CONN_H` (shared) | connector housing length (magnets included) and height | 28 × 4.3 |
+| `CONN_DEPTH` (shared) | connector housing depth, face to back, without pins or tails: male / female | 3.8 / 3.8 |
+
+All but `FEMALE_H` are measured from the board and connectors actually used. The DevKit's
+header rows have to land on the board's holes: with an even number of columns the board's
+centre falls between two holes, so `DK_X` puts the DevKit half a hole off centre.
+`brain_case.py` refuses to build if they miss.
 
 LCD version:
 
@@ -141,13 +147,14 @@ Modules (`module_case.py`):
 |---|---|---|
 | `ZPB_W`, `ZPB_L` | the Zero's perfboard width and length | 40 × 60 |
 | `ZPB_MARGIN` | that board's edge to the centre of its first row of holes | 5.9 |
+| `PB_HOLE_INSET` (shared) | that board's corner-hole centres from the edges | 2.5 |
 | `ZERO_PIN1`, `ZERO_USB_OVERHANG` (shared) | Zero: USB end to its first pins; USB-C shell beyond the board | 1.6 / 0.6 |
 | `SP_BOARD_W`, `SP_BOARD_L` | slide-pot module board | 20 × 90 |
 | `SP_HOLE_DX`, `SP_HOLE_DY` | its mounting holes, centre to centre, across / along | 15 × 84 |
 | `SP_BODY_W`, `SP_BODY_L`, `SP_BODY_H` | the pot body on it; H from the board's top face | 9 × 75 × 7 |
 | `SP_LEVER_L` | lever tip above the body | 15 |
 | `SP_HEADER_Y` | board's end to the middle of its 4-pin header | 14 |
-| `MX_BELOW` | MX switch housing below the plate | 5 |
+| `MX_BELOW` | MX switch housing below the plate: from the seam between its top and bottom halves down to the housing's bottom, less the 1.5 mm plate | 3.8 (measured) |
 | `MX_STEM_TOP`, `MX_CROSS_H` | MX stem top above the plate at rest; the cross on top of it | 11.6 / 3.6 |
 
 The slide-pot numbers matter most: the standoffs are printed into the top, so the holes

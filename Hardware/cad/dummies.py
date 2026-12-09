@@ -24,7 +24,7 @@ def perfboard() -> Part:
     y_mid = bc.DK_BACK_Y - bc.DK_L / 2
     headers = [_box(2.54, 22 * 2.54, bc.FEMALE_H, at=(bc.DK_X + sx * bc.DK_ROW_PITCH / 2, y_mid, bc.PB_TOP))
                for sx in (-1, 1)]
-    return _union([shared.perfboard_dummy(0, bc.PB_CY, bc.PB_W, bc.PB_L, bc.PB_TOP), *headers])
+    return _union([shared.perfboard_dummy(0, bc.PB_CY, bc.PB_W, bc.PB_L, bc.PB_TOP, bc.PB_T), *headers])
 
 
 def devkit() -> Part:

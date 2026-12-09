@@ -6,7 +6,7 @@ are named by column and row from the top-left hole: "C4 R10" is the 5th column, 
 
 | Diagram | Board | Case |
 |---|---|---|
-| [Brain](brain-perfboard.svg) | 6 × 8 cm (20 × 28 holes), ESP32-S3 board in two 22-pin female headers, 10 holes apart | `lcd-perfboard` / `oled-perfboard` |
+| [Brain](brain-perfboard.svg) | 6 × 8 cm (22 × 27 holes), ESP32-S3 board in two 22-pin female headers, 10 holes apart | `lcd-perfboard` / `oled-perfboard` |
 | [Knob + Slider](knob-slider-perfboard.svg) | 4 × 6 cm (14 × 20 holes), RP2040-Zero on two 9-pin male headers | `fader` |
 | [Button Matrix](button-matrix-perfboard.svg) | 4 × 6 cm (14 × 20 holes), RP2040-Zero, plus the 4 × 4 switch matrix | `buttons` |
 

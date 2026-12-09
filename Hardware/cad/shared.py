@@ -27,12 +27,13 @@ C, MIN, MAX = Align.CENTER, Align.MIN, Align.MAX
 # solder tails leave the back of the housing. Its own magnets only align the pair.
 CONN_Z = 12.5          # connector centre above the desk, on every case
 JOINT_FROM_BACK = 45.0 # connector centre to the back edge: the middle of a 90 mm-deep side
-CONN_L = 30.0          # MEASURE. Housing length (front to back on the case), magnets included
-CONN_H = 5.0           # MEASURE. Housing height
-CONN_DEPTH = {"male": 6.0, "female": 5.0}   # MEASURE. Housing face to its back face,
+CONN_L = 28.0          # Measured. Housing length (front to back on the case), magnets included
+CONN_H = 4.3           # Measured. Housing height
+CONN_DEPTH = {"male": 3.8, "female": 3.8}   # Measured. Housing face to its back face,
                        # without the spring pins or the solder tails
-CONN_PIN_PROUD = 1.0   # MEASURE. Spring pins beyond the male's face (stand-in part only)
+CONN_PIN_PROUD = 0.75  # Measured (0.7-0.8). Spring pins beyond the male's face (stand-in part only)
 CONN_TAILS = 4.0       # solder tails behind the housing, wires soldered on (stand-in only)
+CONN_TAIL_SPAN = 15.7  # Measured. Outside of the first solder tail to the outside of the last
 CONN_FIT = 0.15        # per side. The housing is glued into its pocket.
 CONN_SHOULDER = 1.2    # ledge behind the pocket that the housing sits against, so its
                        # face ends up flush with the outside of the wall
@@ -50,7 +51,8 @@ MAGNET_YZ = ((-30.0, 9.0), (-30.0, 21.0), (30.0, 9.0), (30.0, 21.0))   # (y, z) 
 # Perfboard (2.54 mm grid) on four posts; M2 screws through its corner holes.
 PB_POST_H = 3.0        # room under the board for solder joints and wire ends
 PB_POST_D = 5.5
-PB_HOLE_INSET = 2.5    # MEASURE. Corner-hole centres from the board edges
+PB_HOLE_INSET = 2.5    # MEASURE. Corner-hole centres from the board edges (the modules' 4 x 6
+                       # boards; the brain's 6 x 8 board has its own, measured)
 PB_T = 1.6
 M2_TAP_D = 1.6         # COUPON. M2 screw cuts its own thread
 
@@ -153,7 +155,7 @@ def connector_dummy(sx: int, case_w: float, y0: float = 0.0) -> Part:
     x_out = case_w / 2
     parts = [
         _box(depth, CONN_L, CONN_H, at=(sx * (x_out - depth / 2), y0, CONN_Z - CONN_H / 2)),
-        _box(CONN_TAILS, 7 * 2.54, 1.0, at=(sx * (x_out - depth - CONN_TAILS / 2), y0, CONN_Z - 0.5)),
+        _box(CONN_TAILS, CONN_TAIL_SPAN, 1.0, at=(sx * (x_out - depth - CONN_TAILS / 2), y0, CONN_Z - 0.5)),
     ]
     if sx > 0:
         parts.append(_box(CONN_PIN_PROUD, 7 * 2.54, 1.0, at=(x_out + CONN_PIN_PROUD / 2, y0, CONN_Z - 0.5)))
@@ -166,23 +168,24 @@ def magnet_dummies(case_w: float, y0: float = 0.0) -> Part:
 
 
 # =============================================================================== perfboard
-def perfboard_posts(cx: float, cy: float, w: float, l: float, z0: float) -> tuple[list, list]:
-    """Four posts under a w (x) by l (y) perfboard centred at (cx, cy), standing on z0.
-    Returns (adds, cuts)."""
+def perfboard_posts(cx: float, cy: float, w: float, l: float, z0: float,
+                    inset: float = PB_HOLE_INSET) -> tuple[list, list]:
+    """Four posts under a w (x) by l (y) perfboard centred at (cx, cy), standing on z0, under
+    its corner holes, inset from the edges. Returns (adds, cuts)."""
     adds, cuts = [], []
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x = cx + sx * (w / 2 - PB_HOLE_INSET)
-            y = cy + sy * (l / 2 - PB_HOLE_INSET)
+            x = cx + sx * (w / 2 - inset)
+            y = cy + sy * (l / 2 - inset)
             adds.append(_cyl(PB_POST_D, PB_POST_H + 0.01, at=(x, y, z0 - 0.01)))
             cuts.append(_cyl(M2_TAP_D, PB_POST_H + 1.0, at=(x, y, z0 + 0.5)))
     return adds, cuts
 
 
-def perfboard_dummy(cx, cy, w, l, z_top) -> Part:
-    """The board, plus a thin layer of solder joints underneath (clear of the posts)."""
-    return _union([_box(w, l, PB_T, at=(cx, cy, z_top - PB_T)),
-                   _box(w - 12, l - 12, 1.2, at=(cx, cy, z_top - PB_T), align=(C, C, MAX))])
+def perfboard_dummy(cx, cy, w, l, z_top, t: float = PB_T) -> Part:
+    """The board, t thick, plus a thin layer of solder joints underneath (clear of the posts)."""
+    return _union([_box(w, l, t, at=(cx, cy, z_top - t)),
+                   _box(w - 12, l - 12, 1.2, at=(cx, cy, z_top - t), align=(C, C, MAX))])
 
 
 def zero_dummy(cx: float, y_usb_end: float, pb_top: float) -> Part:
