@@ -61,11 +61,11 @@ pins are only checked at power-up, so press the board's reset button to check th
 **Encoder.** Turn it one click at a time and watch the middle number:
 
 - **`+4` clockwise, resting on `11`:** right. The brain counts one step per click.
-- **`-4` clockwise:** CLK and DT are swapped. Swap the two wires, or the brain's menus run
-  backwards.
-- **`+2` per click, resting on `11` and `00` in turn:** this encoder has half as many
-  pulses as clicks. The serial monitor says so too. `Brain.ino` only counts turns that start
-  from `11`, so it would miss every other click: its `readEncoder` needs changing first.
+- **`-4` clockwise:** CLK and DT are swapped, so the brain's menus would run backwards.
+  Swap the two wires, or set `ENC_REVERSE` to `1` in `Brain.ino`.
+- **`+2` per click, resting on `11` and `00` in turn:** a half-step encoder, with half as
+  many pulses as clicks. The serial monitor says so too. Set `ENC_STEPS_PER_DETENT` to `2`
+  in `Brain.ino` (0.5.1 or later), or it would take two clicks per step.
 - **A number that jumps around:** a loose wire, or a broken contact in the encoder.
 
 **Side connectors.** Plug a module, or the [Pico simulator](../Pico/README.md), into one side

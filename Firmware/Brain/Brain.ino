@@ -1,5 +1,5 @@
 // ============================================================
-//  CLIQMOD — Brain Module Firmware v0.5.0
+//  CLIQMOD — Brain Module Firmware v0.5.1
 //  ESP32-S3 DevKit C — Arduino IDE
 // ============================================================
 //
@@ -133,7 +133,7 @@
 #include <nvs_flash.h>
 
 // ── Version ──────────────────────────────────────────────────
-#define FW_VERSION "0.5.0"
+#define FW_VERSION "0.5.1"
 
 // ── Display ──────────────────────────────────────────────────
 // Both displays show the same 16x2 text screens (the OLED draws them as a 16x2 grid).
@@ -169,6 +169,11 @@
 #define ENC_CLK    4
 #define ENC_DT     5
 #define ENC_SW     6
+#define ENC_STEPS_PER_DETENT 4   // quadrature steps per click: 4 for most EC11s (20 detents /
+                                 // 20 pulses), 2 for 30 detents / 15 pulses. Firmware/BrainTest
+                                 // shows which: one click reads +4 or +2 there.
+#define ENC_REVERSE 0            // 1 if turning clockwise goes backwards through the menus
+                                 // (or swap the CLK and DT wires)
 #define BTN_LEFT   7
 #define BTN_RIGHT  15
 #define SDA_LEFT   10   // also the LCD's bus — see the wiring notes above
@@ -1568,23 +1573,33 @@ void navigateScreen(int dir) {
   }
 }
 
+// Counts quadrature steps, but only turns them into clicks when the knob comes to rest
+// (CLK and DT both open = 0b11; with 2 steps per detent, 0b00 is a rest too), the same way
+// as the modules. Contact bounce cancels out on the way, so a click can't count twice, and
+// the count can't drift out of line with the detents.
+static const int8_t ENC_QDEC[16] = { 0, -1, 1, 0,  1, 0, 0, -1,  -1, 0, 0, 1,  0, 1, -1, 0 };
+
 void readEncoder() {
-  static uint8_t lastState = 0b11;
-  uint8_t clk   = digitalRead(ENC_CLK);
-  uint8_t dt    = digitalRead(ENC_DT);
-  uint8_t state = (clk << 1) | dt;
+  static bool    started = false;
+  static uint8_t prev    = 0b11;
+  static int     accum   = 0;
+  uint8_t state = (digitalRead(ENC_CLK) << 1) | digitalRead(ENC_DT);
+  if (!started) { started = true; prev = state; return; }
+  if (state == prev) return;
 
-  if (state == lastState) return;
+  accum -= ENC_QDEC[(prev << 2) | state];   // negated so 11 -> 10 counts clockwise, as before
+  prev = state;
+  bool atRest = (state == 0b11) || (ENC_STEPS_PER_DETENT == 2 && state == 0b00);
+  if (!atRest) return;
 
-  if (lastState == 0b11) {
-    bool cw = (state == 0b10);
-    bool ccw = (state == 0b01);
-
-    if (cw || ccw) {
-      if (!wakeScreen()) navigateScreen(cw ? 1 : -1);   // first turn on a dark screen only wakes it
-    }
-  }
-  lastState = state;
+  const int half = ENC_STEPS_PER_DETENT / 2;
+  int steps = accum >= 0 ?  (accum + half) / ENC_STEPS_PER_DETENT
+                         : -((-accum + half) / ENC_STEPS_PER_DETENT);
+  accum = 0;
+  if (ENC_REVERSE) steps = -steps;
+  int dir = steps > 0 ? 1 : -1;
+  for (int i = abs(steps); i > 0; i--)
+    if (!wakeScreen()) navigateScreen(dir);   // the first turn on a dark screen only wakes it
 }
 
 void goToScreen(Screen s) {

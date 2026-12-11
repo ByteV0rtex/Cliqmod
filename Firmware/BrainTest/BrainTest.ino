@@ -361,9 +361,12 @@ void readEncoder() {
     Serial.printf("Encoder: %+d steps, now resting on %s (count %ld)\n", lastTurn, restName(s), encCount);
     if (s != 0b11 && !restWarned) {
       restWarned = true;
-      Serial.printf("  It rested on %s, not 11. Brain.ino only counts turns that start from 11, "
-                    "so it would miss clicks: its readEncoder needs to count from %s too.\n",
-                    restName(s), restName(s));
+      if (s == 0b00)
+        Serial.println("  It rests on 00 as well as 11: a half-step encoder. Set "
+                       "ENC_STEPS_PER_DETENT to 2 in Brain.ino (0.5.1 or later).");
+      else
+        Serial.printf("  It rested on %s, with one contact closed: no click should end there. "
+                      "Check the CLK, DT and GND wires.\n", restName(s));
     }
 #if USE_OLED
     screenDirty = true;
