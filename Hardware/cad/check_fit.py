@@ -37,7 +37,7 @@ COLORS = {
     "magnets": (0.62, 0.64, 0.70),
     "lcd": (0.22, 0.58, 0.32), "lcd_pins": (0.22, 0.58, 0.32),
     "oled": (0.22, 0.58, 0.32), "oled_pins": (0.22, 0.58, 0.32),
-    "ky040": (0.22, 0.42, 0.85), "ky040_nut": (0.72, 0.72, 0.74),
+    "encoder": (0.22, 0.42, 0.85), "encoder_nut": (0.72, 0.72, 0.74),
     "switch_left": (0.12, 0.12, 0.12), "switch_right": (0.12, 0.12, 0.12),
     # modules
     "knob_left": (0.30, 0.30, 0.33), "knob_right": (0.30, 0.30, 0.33),
@@ -53,12 +53,12 @@ COLORS = {
 CLEARANCES = [
     ("lcd", "devkit", "LCD backpack above the DevKit (no wires fit in here)"),
     ("lcd_pins", "shell", "LCD backpack pins (cut short) to the shell"),
-    ("lcd", "ky040", "LCD to encoder board"),
+    ("lcd", "encoder", "LCD to encoder"),
     ("oled", "devkit", "OLED above the DevKit"),
     ("oled_pins", "devkit", "OLED's pins (cut short) above the DevKit's USB-C ports"),
-    ("oled", "ky040", "OLED to encoder board"),
-    ("ky040", "devkit", "encoder board above the DevKit"),
-    ("ky040", "bracket_right", "encoder board to a button bracket"),
+    ("oled", "encoder", "OLED to encoder"),
+    ("encoder", "devkit", "encoder legs above the DevKit"),
+    ("encoder", "bracket_right", "encoder to a button bracket"),
     ("switch_right", "breadboard", "button switch legs above the breadboard (flat wires go here)"),
     ("switch_right", "perfboard", "button switch legs above the perfboard"),
     ("devkit", "shell", "DevKit to shell (USB-C ports sit in the back opening)"),
@@ -68,7 +68,7 @@ CLEARANCES = [
     ("devkit", "lcd", "DevKit below the LCD backpack"),
     ("conn_left", "lcd", "left connector to the LCD"),
     ("knob", "shell", "knob above the top surface"),
-    ("knob", "ky040_nut", "knob to encoder nut"),
+    ("knob", "encoder_nut", "knob to encoder nut"),
     ("plunger_right", "shell", "plunger flange below the top plate at rest"),
 ]
 
@@ -203,7 +203,7 @@ def previews(parts: dict[str, Part], dums: dict[str, Part]):
           + ", black 12x12 switch, orange bracket, red plunger. Back of the case is on the right.")
 
     # 3. inside the shell, upside down: what gets mounted before the base plate goes on
-    top_side = ["shell", "lcd", "lcd_pins", "oled", "oled_pins", "ky040", "bracket_left",
+    top_side = ["shell", "lcd", "lcd_pins", "oled", "oled_pins", "encoder", "bracket_left",
                 "bracket_right", "switch_left", "switch_right", "plunger_left", "plunger_right"]
     img = render(_items(everything, keep=top_side), az=-120, el=-62, size=(1000, 820))
     bottom = ["base_plate", "breadboard", "perfboard", "devkit"]

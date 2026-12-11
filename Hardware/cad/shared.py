@@ -14,7 +14,7 @@ So a right face always attracts a left face, and two right faces repel: a module
 be snapped on the wrong way round.
 
 Values marked MEASURE are typical sizes: check your parts with calipers. COUPON values
-have a row of sizes on test_coupon.py.
+have a row of sizes on test_coupon.py; they read Coupon once tested.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ CONN_TAIL_WIN = (21.0, 3.2)   # window through the shoulder for the tails and wi
 CONN_BOSS_WALL = 2.0   # plastic round the pocket
 
 # Pull magnets: 6 x 2 mm discs, 4 per side face, pressed (or glued) in from outside.
-MAGNET_D = 6.2         # COUPON
+MAGNET_D = 6.2         # Coupon
 MAGNET_DEPTH = 2.1
 MAGNET_PAD = 1.6       # pads on the inside, so a pocket leaves 1.9 mm of wall
 MAGNET_PAD_D = MAGNET_D + 5.0
@@ -54,7 +54,7 @@ PB_POST_D = 5.5
 PB_HOLE_INSET = 2.5    # MEASURE. Corner-hole centres from the board edges (the modules' 4 x 6
                        # boards; the brain's 6 x 8 board has its own, measured)
 PB_T = 1.6
-M2_TAP_D = 1.6         # COUPON. M2 screw cuts its own thread
+M2_TAP_D = 2.0         # Coupon: 1.5-1.7 too tight, 2.0 holds. M2 screw cuts its own thread
 
 # Waveshare RP2040-Zero on two 9-pin male headers soldered into the perfboard.
 ZERO_L, ZERO_W = 23.5, 18.0   # along its USB axis, across

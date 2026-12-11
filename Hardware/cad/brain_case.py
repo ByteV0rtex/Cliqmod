@@ -18,6 +18,7 @@ All dimensions are millimetres and live in the parameter block below. Change a v
 re-run, re-slice. Values marked MEASURE are typical numbers for parts that vary between
 sellers: check yours with calipers before the first full print. Values marked COUPON have
 a row of sizes on test_coupon.py: print that first and copy the size that fits best.
+Tested values read Coupon.
 
 Assembly coordinates: origin at the centre of the footprint on the desk, +x to the right,
 +y to the back (away from you, where the USB cable leaves), +z up.
@@ -39,9 +40,9 @@ CASE_H_FOR = {         # desk to top surface, per display. Both need flat wiring
     "lcd": 42.0,       # README.md here. The LCD + backpack hang ~20 mm under the top,
     "oled": 35.0,      # the OLED ~5 mm: that's the whole difference.
 }
-CASE_H_PERFBOARD_EXTRA = {   # on the perfboard the DevKit sits 2.1 mm higher (female
-    "lcd": 2.5,              # headers), and in the LCD version its USB-C ports would hit
-    "oled": 0.0,             # the backpack. The OLED version has room.
+CASE_H_PERFBOARD_EXTRA = {   # on the perfboard the DevKit sits 4.4 mm higher (female
+    "lcd": 5.0,              # headers). Without this its USB-C ports would hit the LCD's
+    "oled": 3.5,             # backpack, and its antenna end the encoder's legs.
 }
 DISPLAY = "lcd"        # the version being built; switch with use("oled")
 WALL = 2.4             # side walls: 6 perimeters with a 0.4 mm nozzle
@@ -55,9 +56,9 @@ PLATE_T = 3.0
 PLATE_GAP = 0.2        # per side, between the plate edge and the inside of the walls
 BOSS = 8.0             # square corner bosses the plate screws into
 BOSS_TOP = 16.0        # z where a boss stops. A 45 deg taper above it prints unsupported.
-M3_TAP_D = 2.5         # COUPON. M3 screw driven straight into plastic
+M3_TAP_D = 2.8         # Coupon: 2.7, the loosest there, was still hard to drive. M3 screw cuts its own thread
 M3_TAP_DEPTH = 10.0
-M3_CLEAR_D = 3.4       # COUPON. Through the plate
+M3_CLEAR_D = 3.4       # Coupon: slides through (3.2 needs a push). Through the plate
 M3_CSK_D = 6.6         # 90 deg countersink for M3 flat-head screws (ISO 10642)
 BUMPER_D = 10.5        # shallow locators for stick-on rubber feet (0 = none)
 BUMPER_DEPTH = 0.6
@@ -93,7 +94,8 @@ PB_T = 1.4                 # Measured
 PB_HOLE_INSET = 2.35       # Measured: 2.7 mm corner holes, 1.0 mm in from both edges
 PB_BACK_GAP = 0.6          # its back edge to the inside of the back wall. As far back as it
                            # goes, so the DevKit's USB-end pins still land on its first rows.
-FEMALE_H = 8.5             # MEASURE. Female-header height: perfboard top to DevKit underside
+FEMALE_H = 11.0            # Measured: female header bottom to DevKit underside (12.6 to its top,
+                           # less its 1.6 board): the header's 8.5 plus the DevKit's own 2.5
 PB_COLS, PB_ROWS = 22, 27  # Measured. Its hole grid, centred on the board: 3.3 mm from the long
                            # edges to the first holes, 7.0 mm from the short ones
 DK_PIN1 = 2.0              # Measured (2.3 to the far side of the pin): the DevKit's USB end to
@@ -115,37 +117,45 @@ LCD_WINDOW_CHAMFER = 1.0  # 45 deg bevel round the outside of the window
 LCD_PRELOAD = 0.3      # standoffs this much short, so the screws pull the bezel tight
 LCD_STANDOFF_D = 5.5
 LCD_BACK_GAP = 1.0     # LCD PCB edge to the back wall
-M25_TAP_D = 2.1        # COUPON. M2.5 screw driven straight into plastic
+M25_TAP_D = 2.2        # Coupon. M2.5 screw driven straight into plastic
 
 # =============================================================================== OLED
-# 1.3" 128x64 OLED module, 7-pin SPI (SH1106). The shop page gives the board (35.4 x 33.5)
-# and the lit area, but not the hole positions or where the glass sits: MEASURE those.
-OLED_PCB_W, OLED_PCB_D = 35.4, 33.5
-OLED_PCB_T = 1.6                            # MEASURE (1.0-1.6)
-OLED_HOLE_DX, OLED_HOLE_DY = 30.4, 28.5     # MEASURE. Mounting-hole pitch (M2)
-OLED_GLASS_W, OLED_GLASS_D = 34.5, 23.0     # MEASURE. Glass panel
-OLED_GLASS_HEIGHT = 2.1                     # MEASURE. Glass top above the PCB top face
-OLED_GLASS_OFFSET_Y = 0.0   # MEASURE. Glass centre from the board centre, + = toward the pins
+# 1.3" 128x64 OLED module, 7-pin SPI (SH1106). The lit area is from the shop page; the rest
+# is measured, by caliper and from a photo scaled by the board. W runs along the pin header,
+# D toward it. Offsets: + = toward the pins.
+OLED_PCB_W, OLED_PCB_D = 35.6, 33.3        # Measured
+OLED_PCB_T = 1.1                            # Measured
+OLED_HOLE_D = 3.0                           # Measured
+OLED_HOLE_DX, OLED_HOLE_DY = 30.4, 28.5     # Photo (the shop's usual figure too)
+OLED_PCB_OFFSET_Y = 0.7     # Photo: board centre from the screw-hole centre. The holes aren't
+                            # centred on the board: the far two sit almost on its edge.
+OLED_GLASS_W, OLED_GLASS_D = 34.3, 23.1     # Measured. Glass panel, its unlit strip included
+OLED_GLASS_HEIGHT = 1.9                     # Measured: 3.0 from the board's back, less the board
+OLED_GLASS_OFFSET_Y = 0.0   # Photo: glass centre from the screw-hole centre. It sits 5.9 from the
+                            # pin-side board edge and 4.3 from the other.
+OLED_FPC_W = 16.0           # Photo: the ribbon leaves the far glass edge and wraps round the board
 OLED_AA_W, OLED_AA_D = 29.42, 14.7          # lit area
-OLED_AA_OFFSET_Y = 0.0      # MEASURE. Lit area centre from the glass centre, + = toward the pins
-OLED_CY = 20.0              # board centre on the top; the pins point to the back
+OLED_AA_OFFSET_Y = 2.1      # Photo: lit area centre from the glass centre, taken as the middle of
+                            # the dark part (18.9 from the pin-side glass edge; then a 4.2 unlit strip)
+OLED_AA_Y = 20.0            # lit area centre on the top; the pins point to the back
 OLED_RECESS = 1.0           # the glass sits this deep in a pocket under the top plate
 OLED_FIT = 0.5              # per side, glass pocket clearance
 OLED_WINDOW_MARGIN = 1.0    # per side beyond the lit area (forgives a glass offset)
 OLED_WINDOW_CHAMFER = 1.0
 OLED_PRELOAD = 0.2          # standoffs this much short, so the screws pull the glass tight
-OLED_STANDOFF_D = 4.0
+OLED_STANDOFF_D = 5.0       # wider than the board's 3 mm holes; the glass pocket shaves their inner side
 OLED_SCREW_SKIN = 0.8       # plastic left above the M2 screw holes
-M2_TAP_D = 1.6              # COUPON. M2 screw driven straight into plastic
+M2_TAP_D = 2.0              # Coupon: 1.5-1.7 too tight, 2.0 holds. M2 screw driven straight into plastic
 
 # =============================================================================== controls
 CONTROLS_Y = -24.0     # the encoder and both buttons sit on this line
 
 # bare EC11 encoder, wires on its legs, held by its M7 nut on top
-ENC_HOLE_D = 7.4       # COUPON
+ENC_HOLE_D = 7.2       # Coupon: 7.0 scrapes the bushing's thread
 ENC_POCKET = 13.6      # square pocket for the 12 x 13 body (either way round), stops it turning
 ENC_POCKET_DEPTH = 0.5  # leaves 1.9 mm of plate, plenty of thread for the nut, and room for the tab
 ENC_BODY = (12.0, 13.0, 6.0)  # Measured. EC11 body w, d, h (legs not included)
+ENC_LEG_L = 4.8        # Measured. Legs below the body (wires get soldered to their ends)
 ENC_BUSHING_L = 7.5    # Measured. Threaded bushing above the body
 ENC_SHAFT_L = 16.0     # Measured. Shaft tip above the body's top face
 ENC_TAB = (1.0, 1.0, 1.0)  # Measured roughly. Solid anti-rotation tab on the body's top, over the
@@ -156,9 +166,9 @@ ENC_TAB_CLEAR = 0.4    # notch depth above the tab
 # 12 x 12 x 7.3 tactile switches under printed plungers
 BTN_X = 25.0           # buttons at x = -BTN_X (left) and +BTN_X (right)
 BTN_HOLE_D = 9.6       # COUPON. Plunger cap hole
-SW_SIZE = 12.0
-SW_HEIGHT = 7.3        # MEASURE. Body bottom to actuator top
-SW_POCKET = 12.4       # COUPON
+SW_SIZE = 11.9         # Measured (11.8-11.9)
+SW_HEIGHT = 7.1        # Measured. Body bottom to actuator top
+SW_POCKET = 12.4       # COUPON. 0.25 a side round the measured body
 SW_POCKET_DEPTH = 2.0
 SW_LEG_X = 6.25        # the legs leave the body on its -x and +x sides
 SW_SLOT_W, SW_SLOT_L = 1.8, 8.0
@@ -182,7 +192,7 @@ KNOB_GAP = 1.0         # knob bottom to the top surface, pushed fully onto the s
 KNOB_TOP_SKIN = 1.2
 KNOB_SHAFT = "round"   # Measured. "D" = 6 mm D-shaft. "round" = knurled shaft, friction fit
 KNOB_SHAFT_D = 6.1     # bore for a D-shaft
-KNOB_KNURL_D = 5.9     # COUPON. Bore for a knurled (split) shaft: a firm push on, no slipping
+KNOB_KNURL_D = 6.1     # Coupon. Bore for a knurled (split) shaft: a firm push on, no slipping
 KNOB_KNURL_GRIP = 5.0  # at least this much knurled shaft inside the knob
 KNOB_FLAT = 4.6        # across the flat (the shaft is 4.5)
 KNOB_FLAT_LEN = 6.0    # the D only grips the top of the shaft, where the flat is
@@ -209,8 +219,10 @@ def _derive() -> None:
     LCD_STANDOFF_L = LCD_FRAME_HEIGHT - LCD_RECESS - LCD_PRELOAD
     Z_LCD_PCB_TOP = Z_IN + LCD_RECESS - LCD_FRAME_HEIGHT     # bezel seated in its pocket
 
-    OLED_GLASS_CY = OLED_CY + OLED_GLASS_OFFSET_Y
-    OLED_AA_CY = OLED_GLASS_CY + OLED_AA_OFFSET_Y
+    OLED_AA_CY = OLED_AA_Y
+    OLED_GLASS_CY = OLED_AA_CY - OLED_AA_OFFSET_Y
+    OLED_CY = OLED_GLASS_CY - OLED_GLASS_OFFSET_Y            # screw-hole centre
+    OLED_PCB_CY = OLED_CY + OLED_PCB_OFFSET_Y
     OLED_STANDOFF_L = OLED_GLASS_HEIGHT - OLED_RECESS - OLED_PRELOAD
     Z_OLED_PCB_TOP = Z_IN + OLED_RECESS - OLED_GLASS_HEIGHT  # glass seated in its pocket
 
@@ -278,12 +290,15 @@ def _check() -> None:
         assert LCD_STANDOFF_L > 2.0, "LCD bezel too low for standoffs; lower LCD_RECESS"
     else:
         assert OLED_STANDOFF_L > 0.3, "OLED glass too thin for standoffs; lower OLED_RECESS"
-        pocket_half = OLED_GLASS_D / 2 + OLED_FIT
-        assert OLED_HOLE_DY / 2 - OLED_STANDOFF_D / 2 >= pocket_half + abs(OLED_GLASS_OFFSET_Y) - 0.01, \
-            "OLED screw standoffs run into the glass pocket"
-        assert OLED_CY + OLED_PCB_D / 2 < IN_Y - BOSS or OLED_PCB_W / 2 < IN_X - BOSS, \
+        # The glass pocket may trim the standoffs flat, but must leave plastic round the screw
+        # holes, and the standoffs must still reach past the board's holes to hold it.
+        pocket_half = OLED_GLASS_D / 2 + OLED_FIT + abs(OLED_GLASS_OFFSET_Y)
+        assert OLED_HOLE_DY / 2 - M2_TAP_D / 2 - pocket_half >= 0.25, \
+            "OLED screw holes break into the glass pocket"
+        assert OLED_STANDOFF_D >= OLED_HOLE_D + 1.5, "OLED standoffs too narrow to hold the board"
+        assert OLED_PCB_CY + OLED_PCB_D / 2 < IN_Y - BOSS or OLED_PCB_W / 2 < IN_X - BOSS, \
             "OLED board hits a corner boss"
-        assert OLED_CY - OLED_PCB_D / 2 > CONTROLS_Y + ENC_POCKET / 2 + 2, "OLED runs into the encoder"
+        assert OLED_PCB_CY - OLED_PCB_D / 2 > CONTROLS_Y + ENC_POCKET / 2 + 2, "OLED runs into the encoder"
 
 
 BOARDS = ("breadboard", "perfboard")
@@ -337,9 +352,15 @@ def _lcd_mount(adds: list, cuts: list) -> None:
 
 
 def _oled_mount(adds: list, cuts: list) -> None:
-    """1.3" OLED: glass pocket, window over the lit area, four short M2 standoffs."""
+    """1.3" OLED: glass pocket, ribbon relief, window over the lit area, four short M2 standoffs."""
     cuts.append(_box(OLED_GLASS_W + 2 * OLED_FIT, OLED_GLASS_D + 2 * OLED_FIT, OLED_RECESS + 1,
                      at=(0, OLED_GLASS_CY, Z_IN - 1)))
+    # The ribbon rises off the glass's far edge before it bends round the board: give it the
+    # pocket's height out to past the board edge.
+    y0 = OLED_PCB_CY - OLED_PCB_D / 2 - OLED_FIT
+    y1 = OLED_GLASS_CY - OLED_GLASS_D / 2
+    cuts.append(_box(OLED_FPC_W + 2 * OLED_FIT, y1 - y0, OLED_RECESS + 1,
+                     at=(0, (y0 + y1) / 2, Z_IN - 1)))
     cuts += _window(OLED_AA_CY, OLED_AA_W + 2 * OLED_WINDOW_MARGIN, OLED_AA_D + 2 * OLED_WINDOW_MARGIN,
                     OLED_WINDOW_CHAMFER)
     for sx in (-1, 1):
@@ -569,7 +590,7 @@ def summary() -> str:
         display = ("LCD centre y / PCB top z", f"{LCD_CY:.1f} / {Z_LCD_PCB_TOP:.1f} (standoffs "
                    f"{LCD_STANDOFF_L:.1f}, {LCD_PRELOAD:.1f} short)")
     else:
-        display = ("OLED centre y / PCB top z", f"{OLED_CY:.1f} / {Z_OLED_PCB_TOP:.1f} (standoffs "
+        display = ("OLED screen centre y / PCB top z", f"{OLED_AA_CY:.1f} / {Z_OLED_PCB_TOP:.1f} (standoffs "
                    f"{OLED_STANDOFF_L:.1f}, {OLED_PRELOAD:.1f} short)")
     rows = [
         ("version", VERSION),

@@ -492,6 +492,9 @@ def brain():
     yy = legend(s, tx, yy + 32, extra=[("encoder", ENC_A), ("buttons", ROW), ("display", DISP)])
     yy = notes(s, tx, yy + 26, [
         "Order: the 3V3 rail, the six pull-ups and the dashed (bottom-side) wires first, then the female headers.",
+        "Each 22-socket header is a 16 plus a 6: cut an 8 through its 7th socket with the flush cutters (that "
+        "socket is lost), sand the cut end flat, and stand the two pieces end to end. Solder them with the DevKit "
+        "plugged in, so they line up with its pins.",
         "Both female headers start in the first row (R0). That puts the DevKit's USB-C ports where the opening in "
         "the back wall expects them, about 5 mm in from the board's back edge.",
         "Pull-ups go to 3V3, never to 5V: the ESP32-S3's pins aren't 5 V tolerant.",

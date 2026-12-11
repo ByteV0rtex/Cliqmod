@@ -1104,23 +1104,27 @@
 <text x="1060.0" y="516.0" font-size="13" text-anchor="start" font-weight="bold" fill="#222">Notes</text>
 <text x="1060.0" y="532.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Order: the 3V3 rail, the six pull-ups and the dashed (bottom-side) wires</text>
 <text x="1070.0" y="548.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">first, then the female headers.</text>
-<text x="1060.0" y="567.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Both female headers start in the first row (R0). That puts the DevKit's USB-C</text>
-<text x="1070.0" y="583.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">ports where the opening in the back wall expects them, about 5 mm in from the</text>
-<text x="1070.0" y="599.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">board's back edge.</text>
-<text x="1060.0" y="618.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Pull-ups go to 3V3, never to 5V: the ESP32-S3's pins aren't 5 V tolerant.</text>
-<text x="1060.0" y="637.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Keep rows R22-R24 between the headers free of wire: the DevKit's antenna hangs</text>
-<text x="1070.0" y="653.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">over them, and copper underneath weakens the WiFi. That's why the GND rail</text>
-<text x="1070.0" y="669.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">runs along R25.</text>
-<text x="1060.0" y="688.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Pin 1 (5V) of both connectors is at the front of the case. Solder both halves'</text>
-<text x="1070.0" y="704.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">leads in the same order.</text>
-<text x="1060.0" y="723.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• LCD version: LCD VCC to 5V, GND to GND, SDA / SCL through the BSS138 level</text>
-<text x="1070.0" y="739.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">shifter to the left port's SDA / SCL (GPIO 10 / 11). It shares that bus with</text>
-<text x="1070.0" y="755.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">the left-hand modules.</text>
-<text x="1060.0" y="774.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• DevKit clones differ: check the socket names against your board's silkscreen</text>
-<text x="1070.0" y="790.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">before soldering.</text>
-<text x="1060.0" y="809.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Encoder: a bare EC11 has three legs on one side (A, C, B, with C in the</text>
-<text x="1070.0" y="825.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">middle) and two switch legs on the other. If it counts backwards, swap A and</text>
-<text x="1070.0" y="841.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">B.</text>
+<text x="1060.0" y="567.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Each 22-socket header is a 16 plus a 6: cut an 8 through its 7th socket with</text>
+<text x="1070.0" y="583.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">the flush cutters (that socket is lost), sand the cut end flat, and stand the</text>
+<text x="1070.0" y="599.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">two pieces end to end. Solder them with the DevKit plugged in, so they line up</text>
+<text x="1070.0" y="615.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">with its pins.</text>
+<text x="1060.0" y="634.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Both female headers start in the first row (R0). That puts the DevKit's USB-C</text>
+<text x="1070.0" y="650.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">ports where the opening in the back wall expects them, about 5 mm in from the</text>
+<text x="1070.0" y="666.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">board's back edge.</text>
+<text x="1060.0" y="685.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Pull-ups go to 3V3, never to 5V: the ESP32-S3's pins aren't 5 V tolerant.</text>
+<text x="1060.0" y="704.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Keep rows R22-R24 between the headers free of wire: the DevKit's antenna hangs</text>
+<text x="1070.0" y="720.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">over them, and copper underneath weakens the WiFi. That's why the GND rail</text>
+<text x="1070.0" y="736.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">runs along R25.</text>
+<text x="1060.0" y="755.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Pin 1 (5V) of both connectors is at the front of the case. Solder both halves'</text>
+<text x="1070.0" y="771.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">leads in the same order.</text>
+<text x="1060.0" y="790.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• LCD version: LCD VCC to 5V, GND to GND, SDA / SCL through the BSS138 level</text>
+<text x="1070.0" y="806.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">shifter to the left port's SDA / SCL (GPIO 10 / 11). It shares that bus with</text>
+<text x="1070.0" y="822.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">the left-hand modules.</text>
+<text x="1060.0" y="841.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• DevKit clones differ: check the socket names against your board's silkscreen</text>
+<text x="1070.0" y="857.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">before soldering.</text>
+<text x="1060.0" y="876.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">• Encoder: a bare EC11 has three legs on one side (A, C, B, with C in the</text>
+<text x="1070.0" y="892.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">middle) and two switch legs on the other. If it counts backwards, swap A and</text>
+<text x="1070.0" y="908.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#222">B.</text>
 <rect x="379.4" y="442.6" width="20.8" height="145.8" rx="1.5" fill="#5a4a1e" fill-opacity="1.0" stroke="#111" stroke-width="1"/>
 <text x="389.8" y="456.2" font-size="8.6" text-anchor="middle" font-weight="bold" fill="#ffe08a">D0</text>
 <text x="389.8" y="477.0" font-size="8.6" text-anchor="middle" font-weight="bold" fill="#ffe08a">D1</text>

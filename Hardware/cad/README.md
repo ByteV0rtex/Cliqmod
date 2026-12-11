@@ -10,8 +10,8 @@ These cases cover the first two.
 | Case | Stage | Inside | Size (W × D × H) |
 |---|---|---|---|
 | Brain `lcd-breadboard` / `oled-breadboard` | 1 | ESP32-S3 DevKit on a half-size breadboard | 90 × 90 × 42 / 35 mm |
-| Brain `lcd-perfboard` / `oled-perfboard` | 2 | DevKit in female headers on a 6 × 8 cm perfboard; module connector + magnets in both side walls | 90 × 90 × 44.5 / 35 mm |
-| Knob + Slider (`fader`) | 2 | RP2040-Zero on a 4 × 6 cm perfboard, 2 encoders, 2 slide pots; connector + magnets | 90 × 130 × 35 mm |
+| Brain `lcd-perfboard` / `oled-perfboard` | 2 | DevKit in female headers on a 6 × 8 cm perfboard; module connector + magnets in both side walls | 90 × 90 × 47 / 38.5 mm |
+| Knob + Slider (`fader`) | 2 | RP2040-Zero on a 4 × 6 cm perfboard, 2 encoders, 2 slide pots; connector + magnets | 90 × 130 × 38.5 mm |
 | Button Matrix (`buttons`) | 2 | RP2040-Zero on a 4 × 6 cm perfboard, 16 MX switches with printed keycaps; connector + magnets | 90 × 90 × 30 mm |
 
 Everything lies flat on the desk with its controls on top. The Knob + Slider is 40 mm
@@ -83,8 +83,9 @@ Brain, all versions (`brain_case.py`):
 | Parameter | What to measure | Default |
 |---|---|---|
 | `DK_L`, `DK_W` | DevKit length (antenna included) and width | 63.2 × 28.2 |
-| `SW_HEIGHT` | tactile switch: body bottom to top of the button | 7.3 |
+| `SW_SIZE`, `SW_HEIGHT` | tactile switch: body width; body bottom to top of the button | 11.9 / 7.1 |
 | `ENC_BODY` | encoder: body width, depth, height (no legs) | 12 × 13 × 6 |
+| `ENC_LEG_L` | encoder: legs below the body | 4.8 |
 | `ENC_SHAFT_L` | encoder: shaft tip above the top face of its metal body | 16 |
 | `ENC_BUSHING_L` | encoder: threaded part above the body | 7.5 |
 | `KNOB_SHAFT` | encoder shaft: `"D"` (one flat side) or `"round"` (knurled/splined) | `"round"` |
@@ -102,11 +103,11 @@ Perfboard versions:
 | `PB_W`, `PB_L` (brain) | perfboard width and length | 60 × 80 |
 | `PB_COLS`, `PB_ROWS` (brain) | its holes: across, front to back | 22 × 27 |
 | `PB_T`, `PB_HOLE_INSET` (brain) | its thickness; corner-hole centres from the edges | 1.4 / 2.35 |
-| `FEMALE_H` (brain) | female header height: perfboard top to the DevKit's underside | 8.5 |
+| `FEMALE_H` (brain) | perfboard top to the DevKit's underside, DevKit pushed into its female headers | 11.0 |
 | `CONN_L`, `CONN_H` (shared) | connector housing length (magnets included) and height | 28 × 4.3 |
 | `CONN_DEPTH` (shared) | connector housing depth, face to back, without pins or tails: male / female | 3.8 / 3.8 |
 
-All but `FEMALE_H` are measured from the board and connectors actually used. The DevKit's
+All are measured from the board, headers and connectors actually used. The DevKit's
 header rows have to land on the board's holes: with an even number of columns the board's
 centre falls between two holes, so `DK_X` puts the DevKit half a hole off centre.
 `brain_case.py` refuses to build if they miss.
@@ -122,24 +123,29 @@ Also measure the LCD from the top of its bezel down to the lowest point of the b
 (usually the blue contrast pot); the model assumes 21.2 mm. Then measure the DevKit,
 plugged into the breadboard, from the breadboard surface up to the top of its USB-C ports;
 the model assumes 7.4 mm. The two must add up to 29 mm or less. If yours come to more,
-raise `CASE_H_FOR["lcd"]` by the difference. (On perfboard the DevKit sits 2.1 mm higher,
-so that version is 2.5 mm taller: `CASE_H_PERFBOARD_EXTRA`.)
+raise `CASE_H_FOR["lcd"]` by the difference. (On perfboard the DevKit sits 4.4 mm higher,
+so that version is 5 mm taller: `CASE_H_PERFBOARD_EXTRA`.)
 
 OLED version. The shop lists the board size and the lit area but not the holes or where
-the glass sits, so these are guesses until you measure:
+the glass sits. These are measured on one module, by caliper and from a photo scaled by the
+board; check yours against them:
 
-| Parameter | What to measure | Default |
+| Parameter | What to measure | Measured |
 |---|---|---|
+| `OLED_PCB_W`, `OLED_PCB_D`, `OLED_PCB_T` | the board | 35.6 × 33.3 × 1.1 |
 | `OLED_HOLE_DX`, `OLED_HOLE_DY` | mounting holes, centre to centre | 30.4 × 28.5 |
-| `OLED_GLASS_W`, `OLED_GLASS_D` | the glass panel | 34.5 × 23 |
-| `OLED_GLASS_HEIGHT` | top of the glass above the PCB's top face | 2.1 |
-| `OLED_GLASS_OFFSET_Y` | glass centre from the board centre, + toward the pin header | 0 |
-| `OLED_AA_OFFSET_Y` | lit area centre from the glass centre, + toward the pin header | 0 |
-| `OLED_PCB_T` | board thickness | 1.6 |
+| `OLED_PCB_OFFSET_Y` | board centre from the holes' centre, + toward the pin header | 0.7 |
+| `OLED_GLASS_W`, `OLED_GLASS_D` | the glass panel, unlit strip included | 34.3 × 23.1 |
+| `OLED_GLASS_HEIGHT` | top of the glass above the PCB's top face | 1.9 |
+| `OLED_GLASS_OFFSET_Y` | glass centre from the holes' centre, + toward the pin header | 0 |
+| `OLED_AA_OFFSET_Y` | lit area centre from the glass centre, + toward the pin header | 2.1 |
 
-The window is 1 mm larger than the lit area on every side, so a small glass offset won't
-show. The holes and the glass size matter more: the screw posts sit just outside the glass
-pocket. `brain_case.py` refuses to build if the numbers you enter put a post into the glass.
+The holes aren't centred on the board: the two away from the pins sit almost on its edge,
+which makes edge-to-hole measurements misleading. The glass, though, is centred on them.
+The lit area's position is the middle of the glass's dark part; the window is 1 mm larger
+than the lit area on every side, so being a little off won't show. `brain_case.py` refuses
+to build if the numbers you enter put a screw hole into the glass pocket. The pocket also
+has a relief for the ribbon, which leaves the glass's far edge and wraps round the board.
 
 Modules (`module_case.py`):
 
@@ -164,19 +170,19 @@ have to match. `module_case.py` refuses to build if a standoff lands in the pot 
 
 Try each part in its row of holes, then copy the size that fits best:
 
-| Coupon row | Fit you want | Parameter |
-|---|---|---|
-| EC11 7.0–7.8 | encoder bushing slides in with no wobble | `ENC_HOLE_D` |
-| BTN 9.4–9.8 | the printed plunger cap (9.0) drops through freely | `BTN_HOLE_D` |
-| SW 12.1–12.5 | the switch body drops in and stays put | `SW_POCKET` |
-| M2 tap 1.5–1.7 | an M2 screw cuts its own thread, firm, the boss doesn't split (OLED, perfboards) | `M2_TAP_D` |
-| M2.5 tap 2.0–2.2 | the same for M2.5 (LCD, button brackets, slide pots) | `M25_TAP_D` |
-| M3 tap 2.5–2.7 | the same for M3 | `M3_TAP_D` |
-| M3 3.2 / 3.4 | M3 screw passes through; the flat head sits flush | `M3_CLEAR_D` |
-| MAG 6.0–6.4 | 6×2 mm magnet presses in and stays | `MAGNET_D` (shared) |
-| KNOB 5.7–6.1 | push the knurled encoder shaft in up to its thread: a firm push, and turning the coupon like a knob clicks the encoder instead of slipping | `KNOB_KNURL_D` |
-| MX 13.9–14.2 | an MX switch clicks into the 1.5 mm plate and holds | `MX_CUT` (modules) |
-| KEY 1.30–1.45 | push a switch's stem into the little cross socket: a firm push on, no wobble, pulls off by hand | `KEY_CROSS_W` (modules) |
+| Coupon row | Fit you want | Parameter | v3 result |
+|---|---|---|---|
+| EC11 7.0–7.8 | encoder bushing slides in with no wobble | `ENC_HOLE_D` | 7.2 (7.0 scrapes the thread) |
+| BTN 9.4–9.8 | the printed plunger cap (9.0) drops through freely | `BTN_HOLE_D` | not tested yet (9.6) |
+| SW 12.1–12.5 | the switch body drops in and stays put | `SW_POCKET` | not tested yet (12.4): the pockets have no leg slots, so measure them with the caliper |
+| M2 tap 1.5–1.7 | an M2 screw cuts its own thread, firm, the boss doesn't split (OLED, perfboards) | `M2_TAP_D` | 2.0 (1.5–1.7 too tight) |
+| M2.5 tap 2.0–2.2 | the same for M2.5 (LCD, button brackets, slide pots) | `M25_TAP_D` | 2.2 |
+| M3 tap 2.5–2.7 | the same for M3 | `M3_TAP_D` | 2.8 (2.7 still hard to drive) |
+| M3 3.2 / 3.4 | M3 screw passes through; the flat head sits flush | `M3_CLEAR_D` | 3.4 |
+| MAG 6.0–6.4 | 6×2 mm magnet presses in and stays | `MAGNET_D` (shared) | 6.2 |
+| KNOB 5.7–6.1 | push the knurled encoder shaft in up to its thread: a firm push, and turning the coupon like a knob clicks the encoder instead of slipping | `KNOB_KNURL_D` | 6.1 |
+| MX 13.9–14.2 | an MX switch clicks into the 1.5 mm plate and holds | `MX_CUT` (modules) | 14.0 (all of them hold) |
+| KEY 1.30–1.45 | push a switch's stem into the little cross socket: a firm push on, no wobble, pulls off by hand | `KEY_CROSS_W` (modules) | 1.45 |
 
 Then rebuild:
 
@@ -220,8 +226,8 @@ Brain, all versions:
 - 4× M2.5×8 pan head: button brackets
 - LCD: 4× M2.5×6 pan head, and an I²C level shifter (BSS138 4-channel or PCA9306). The
   backpack pulls SDA/SCL up to 5 V and the ESP32 is 3.3 V.
-- OLED: 4× M2×4 pan head. The screw can be at most the board's thickness + 2.5 mm long, or
-  it pushes through the top. M2×4 is right for a 1.6 mm board; for a thinner one, use M2×3.
+- OLED: 4× M2×3 pan head. The screw can be at most the board's thickness + 2.5 mm long, or
+  it pushes through the top: 3.6 mm for the measured 1.1 mm board.
   No level shifter: the OLED runs from 3V3.
 
 Brain, breadboard versions:
@@ -250,11 +256,12 @@ and don't crank them.
 
 1. **Get the header pins out of the way.** There's no room for jumper plugs on them. Cut
    them to about 3 mm and solder wires on:
-   - KY-040: its 5 pins point sideways toward the back. A plug on them would sit on the DevKit.
+   - Encoder: solder the wires to the ends of its legs and lead them off sideways, not down:
+     the DevKit's antenna end sits under it.
    - LCD backpack: its 4 pins point sideways past the LCD's edge, toward the wall. Don't
      bend them down: they'd hit the back-left corner post.
-   - OLED: its 7 pins point down from the back of the board. Cut short, they end 5.5 mm
-     above the DevKit's USB-C ports.
+   - OLED: its 7 pins point down from the back of the board. Cut short, they end about
+     5 mm above the DevKit's USB-C ports.
 2. **Display**, with the shell upside down:
    - **LCD:** drop the bezel into the pocket around the window and screw the LCD to the four
      standoffs with M2.5×6. The standoffs are 0.3 mm short on purpose, so the screws pull
@@ -268,7 +275,8 @@ and don't crank them.
    the back of the case, so the small tab on the body's top drops into its notch. The
    square pocket and the tab stop it turning. Washer and nut on top. Knob on last.
 4. **Buttons:**
-   - Solder wires to two legs of each switch (one leg per side).
+   - Solder wires to two diagonally opposite legs of each switch. The legs come in pairs
+     that are joined inside, and a diagonal pair is never one of them.
    - Drop a plunger into each hole from inside, cap first.
    - Put a switch in each bracket, with the legs through the slots.
    - Screw the bracket onto the two standoffs with M2.5×8.
@@ -373,17 +381,17 @@ half sets the height:
 | Part | Brain LCD | Brain OLED | Knob + Slider | Button Matrix |
 |---|---|---|---|---|
 | base plate | 3 | 3 | 3 | 3 |
-| board, posts, headers | breadboard + DevKit ~16 (perfboard: ~18) | breadboard + DevKit ~16 | perfboard + Zero ~11.4 | perfboard + Zero ~11.4 |
-| gap to the lowest part hanging from the top | ~0.5 | ~5 | ~7 | ~4 |
-| what hangs from the top | LCD + backpack, ~20 | encoder board, ~8.8 | slide-pot module + screws, ~11 | switch, pins + diodes, ~10.3 |
+| board, posts, headers | breadboard + DevKit ~16 (perfboard: ~20) | breadboard + DevKit ~16 (perfboard: ~20) | perfboard + Zero ~11.4 | perfboard + Zero ~11.4 |
+| gap to the lowest part hanging from the top | ~1 | ~2 (perfboard: ~1) | ~10.5 | ~4 |
+| what hangs from the top | LCD + backpack, ~20 | encoder, its legs and wires, ~12 | slide-pot module + screws, ~11 | switch, pins + diodes, ~10.3 |
 | top plate | 2.4 | 2.4 | 2.4 | 1.5 over the switches |
-| **total** | **42 (44.5)** | **35** | **35** | **30** |
+| **total** | **42 (47)** | **35 (38.5)** | **38.5** | **30** |
 
-- **LCD brain:** the backpack hangs about 20 mm under the top and ends up 0.5 mm above the
-  DevKit's USB-C ports. That's why only flat wires fit in there. For more room, set
+- **LCD brain:** the backpack hangs about 20 mm under the top and ends up about 1 mm above
+  the DevKit's USB-C ports. That's why only flat wires fit in there. For more room, set
   `CASE_H_FOR["lcd"] = 48`.
 - **Knob + Slider:** the slide pots sit beside the Zero, not over it, so the case could be
-  lower. It's 35 mm so its top lines up with the brain's.
+  lower. It's 38.5 mm so its top lines up with the OLED brain's (perfboard version).
 - **Button Matrix:** 30 mm, 5 mm more than the aluminium version, for the hand wiring and
   the Zero on perfboard.
 

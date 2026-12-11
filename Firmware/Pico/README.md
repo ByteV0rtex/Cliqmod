@@ -42,6 +42,8 @@ M2 only wakes up once M1 has its address, just like a second module snapped onto
 
 ![Wiring diagram](wiring.svg)
 
+Hole by hole on the big breadboard, with the ESP32 beside it on female–male jumpers: [breadboard.svg](breadboard.svg).
+
 `[n]` is the physical pin number on the Pico 2; pin 1 is next to the USB socket, at the corner with the square pad.
 
 **To the brain (left module port):**
@@ -122,7 +124,9 @@ While it's `0`, the fader inputs are ignored, because an unconnected ADC pin wou
    - After that it appears as a normal serial port and uploads like any board.
 5. **Open the Serial Monitor:** 115200 baud, line ending **Newline**. Type `help`.
 
-The sketch compiles with no warnings on arduino-pico 6.4.0 for the Pico 2, in every combination of the settings below. It hasn't been run on hardware yet.
+The sketch compiles with no warnings on arduino-pico 6.4.0 for the Pico 2, in every combination of the settings below. It has run on hardware with arduino-pico 6.5.0 and brain firmware 0.5.0: the brain addresses both virtual modules, collects encoder, click, fader and button events, and re-addresses the chain after `unplug` / `plug`.
+
+The `s` status line also shows the INT pin's real level and how many reads the brain has made of each module. With nothing waiting, INT should read high (the brain's pull-up). If it reads low, its wire or pull-up isn't in the right row.
 
 Settings at the top of the sketch:
 

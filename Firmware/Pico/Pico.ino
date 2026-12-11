@@ -62,7 +62,9 @@
 #define PIN_M1_SCL   5
 #define PIN_M2_SDA   2
 #define PIN_M2_SCL   3
-#define PIN_INT      6
+#ifndef PIN_INT
+#define PIN_INT      6   // build with -DPIN_INT=<gpio> to move it (e.g. around a bad joint)
+#endif
 #define PIN_ADDR_IN  7
 #define PIN_ADDR_OUT 8
 #define PIN_ENC_A    10
@@ -134,6 +136,8 @@ struct SimModule {
   volatile uint8_t  tail;           // next to hand out (written by the interrupt only)
 
   volatile uint32_t reads;          // events the brain has collected
+  volatile uint32_t requests;       // every read the brain has made, of any register
+  volatile uint8_t  lastReqReg;     // the register of the last one
   volatile Event    lastRead;
   uint32_t          readsLogged;
 };
@@ -186,6 +190,8 @@ void handleRequest(SimModule &m) {
   // register byte is usually still waiting in Wire's buffer here and handleReceive only
   // sees it afterwards. Pick it up now; handleReceive then finds nothing left to read.
   while (m.wire->available()) m.reg = m.wire->read();
+  m.requests++;
+  m.lastReqReg = m.reg;
 
   // Always send exactly the number of bytes the brain asks for. Leftover bytes would sit
   // in the TX FIFO and come out at the start of the next read.
@@ -461,14 +467,16 @@ void printHelp() {
 }
 
 void printStatus() {
-  Serial.printf("ADDR_IN %s   INT %s   ADDR_OUT %s\n",
-                addrInLevel ? "high" : "LOW",
+  Serial.printf("ADDR_IN %s   INT (GP%d) %s, pin reads %s   ADDR_OUT %s\n",
+                addrInLevel ? "high" : "LOW", PIN_INT,
                 gpio_is_dir_out(PIN_INT) ? "LOW (events waiting)" : "released",
+                gpio_get(PIN_INT) ? "high" : "low",
                 mods[SIM_MODULES - 1].state == ADDRESSED ? "high" : "low");
   for (auto &m : mods) {
     Serial.printf("[%s] %-9s type 0x%02X  %s", m.name, m.label, m.type, stateName(m.state));
     if (m.state == ADDRESSED) Serial.printf(" 0x%02X", m.address);
-    Serial.printf("  queued %u  read %lu\n", queueCount(m), (unsigned long)m.reads);
+    Serial.printf("  queued %u  read %lu  requests %lu (last reg 0x%02X)\n", queueCount(m),
+                  (unsigned long)m.reads, (unsigned long)m.requests, m.lastReqReg);
   }
 }
 

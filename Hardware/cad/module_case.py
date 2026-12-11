@@ -11,7 +11,7 @@ shared.py, the same as the brain's perfboard version, so all three snap together
 
 Both lie flat on the desk with their controls on top, like the brain.
 
-  fader    Knob + Slider, 90 x 130 x 35 mm. Two channel strips side by side, each an
+  fader    Knob + Slider, 90 x 130 x 38.5 mm. Two channel strips side by side, each an
            EC11 encoder behind a 60 mm slide pot, with an optional LED strip beside the
            fader that glows through a thin skin of the top. It's 40 mm deeper than the
            other modules: the back edges line up (USB cables in one line) and the
@@ -24,7 +24,7 @@ Both lie flat on the desk with their controls on top, like the brain.
 Assembly coordinates as in brain_case.py: origin at the centre of the footprint on the
 desk, +x right, +y back (where the USB cable leaves), +z up. Values marked MEASURE are
 typical sizes for parts that vary between sellers. Values marked COUPON have a row of
-sizes on test_coupon.py.
+sizes on test_coupon.py; they read Coupon once tested.
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ ZERO_PIN1 = 1.6                # MEASURE. The Zero's USB-end edge to its first p
 
 MODULES = {"fader": "Knob + Slider", "buttons": "Button Matrix"}
 CASE_D_FOR = {"fader": 130.0, "buttons": 90.0}
-CASE_H_FOR = {"fader": 35.0, "buttons": 30.0}
+CASE_H_FOR = {"fader": 38.5, "buttons": 30.0}   # fader: top level with the OLED brain on perfboard
 PLATE_LABEL_FOR = {"fader": "CLIQMOD knob+slider  proto v1", "buttons": "CLIQMOD buttons  proto v1"}
 MODULE = "fader"               # the module being built; switch with use("buttons")
 
@@ -99,7 +99,7 @@ LED_W, LED_L = 10.4, 58.0   # 8 LEDs of a 144 LEDs/m strip (10 mm wide) fit
 
 # =============================================================================== Button Matrix
 MX_PITCH = 19.05
-MX_CUT = 14.0          # COUPON. Switch cut-out (the coupon has 13.9-14.2)
+MX_CUT = 14.0          # Coupon: the switch clips into all of 13.9-14.2; 14.0 is the MX standard
 MX_PLATE_T = 1.5       # the switch clips need 1.5 mm; the rest of the top stays TOP_T
 MX_RIB_W, MX_RIB_H = 1.6, 2.0   # stiffening ribs under the plate, between the switches
 MX_BELOW = 3.8         # Measured. Switch housing below the plate: 5.3 from the seam between its
@@ -123,7 +123,7 @@ KEY_EDGE = 0.5         # chamfer round the top face; it prints on the bed, so it
 KEY_STEM_D = 5.5       # round stem round the cross socket, as on bought caps: it dips into the
                        # switch housing at the bottom of the press, so it can't be fatter
 KEY_CROSS_L = 4.2      # both arms of the cross socket (the switch's cross is 4.0)
-KEY_CROSS_W = 1.35     # COUPON. Arm width. The switch's arms are 1.17 and 1.31; one width fits
+KEY_CROSS_W = 1.45     # Coupon. Arm width. The switch's arms are 1.17 and 1.31; one width fits
                        # either way round, and the thicker arm does the gripping
 KEY_CROSS_DEPTH = 4.2  # deeper than MX_CROSS_H, so the stem bottoms on the slider, not the cross
 

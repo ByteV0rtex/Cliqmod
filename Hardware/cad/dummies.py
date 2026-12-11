@@ -79,9 +79,9 @@ def oled() -> Part:
     pcb_top = bc.Z_OLED_PCB_TOP
     pcb_bot = pcb_top - bc.OLED_PCB_T
     parts = [
-        _box(bc.OLED_PCB_W, bc.OLED_PCB_D, bc.OLED_PCB_T, at=(0, bc.OLED_CY, pcb_bot)),
+        _box(bc.OLED_PCB_W, bc.OLED_PCB_D, bc.OLED_PCB_T, at=(0, bc.OLED_PCB_CY, pcb_bot)),
         _box(bc.OLED_GLASS_W, bc.OLED_GLASS_D, bc.OLED_GLASS_HEIGHT, at=(0, bc.OLED_GLASS_CY, pcb_top)),
-        _box(26.0, 20.0, 2.0, at=(0, bc.OLED_CY - 2.0, pcb_bot), align=(C, C, MAX)),   # parts on the back
+        _box(26.0, 20.0, 2.0, at=(0, bc.OLED_PCB_CY - 2.0, pcb_bot), align=(C, C, MAX)),   # parts on the back
     ]
     return _union(parts)
 
@@ -90,18 +90,17 @@ def oled_pins() -> Part:
     """7-pin header on the back, along the edge facing the back wall, pins cut to ~3 mm
     with wires soldered on."""
     pcb_bot = bc.Z_OLED_PCB_TOP - bc.OLED_PCB_T
-    y = bc.OLED_CY + bc.OLED_PCB_D / 2 - 1.6
+    y = bc.OLED_PCB_CY + bc.OLED_PCB_D / 2 - 1.6
     return _box(7 * 2.54, 2.6, 2.5 + 3.0, at=(0, y, pcb_bot), align=(C, C, MAX))
 
 
 # ------------------------------------------------------------------------------ controls
-def ky040() -> Part:
-    """EC11 on a KY-040 board, body in its pocket. The 5 header pins (they stick out
-    sideways toward the back) are cut to ~3 mm with wires soldered on."""
+def encoder() -> Part:
+    """Bare EC11, body in its pocket under the top plate, wires soldered to the ends of its
+    legs. The legs, solder and the wires leaving sideways are one block under the body."""
     bw, bd, bh = bc.ENC_BODY
     y = bc.CONTROLS_Y
-    pcb_top = bc.ENC_MOUNT_Z - bh
-    board_back = y + 5.0 + 16.0
+    body_bot = bc.ENC_MOUNT_Z - bh
     shaft_len = bc.ENC_SHAFT_L - bc.ENC_BUSHING_L
     shaft = bc.encoder_shaft(0, y, bc.ENC_MOUNT_Z + bc.ENC_BUSHING_L, shaft_len)
     parts = [
@@ -109,14 +108,12 @@ def ky040() -> Part:
         _cyl(7.0, bc.ENC_BUSHING_L, at=(0, y, bc.ENC_MOUNT_Z)),
         shaft,
         bc.encoder_tab(0, y, bc.ENC_MOUNT_Z),
-        _box(19.0, 32.0, 1.6, at=(0, y + 5.0, pcb_top), align=(C, C, MAX)),
-        _box(19.0, 32.0, 1.5, at=(0, y + 5.0, pcb_top - 1.6), align=(C, C, MAX)),   # solder joints
-        _box(12.7, 2.5 + 3.0, 2.5, at=(0, board_back - 2.5 + (2.5 + 3.0) / 2, pcb_top)),  # header, cut
+        _box(bw, bd, bc.ENC_LEG_L + 1.5, at=(0, y, body_bot), align=(C, C, MAX)),   # legs + wires
     ]
     return _union(parts)
 
 
-def ky040_nut() -> Part:
+def encoder_nut() -> Part:
     """M7 washer + nut on top of the case (a ring round the bushing)."""
     y = bc.CONTROLS_Y
     return _cyl(11.0, 2.5, at=(0, y, bc.CASE_H)) - _cyl(7.0, 3.0, at=(0, y, bc.CASE_H - 0.25))
@@ -146,7 +143,7 @@ def all_dummies() -> dict[str, Part]:
         d.update(lcd=lcd(), lcd_pins=lcd_backpack_pins())
     else:
         d.update(oled=oled(), oled_pins=oled_pins())
-    d.update(ky040=ky040(), ky040_nut=ky040_nut(),
+    d.update(encoder=encoder(), encoder_nut=encoder_nut(),
              switch_left=tact_switch(-1), switch_right=tact_switch(1))
     for name, p in d.items():
         p.label = name
