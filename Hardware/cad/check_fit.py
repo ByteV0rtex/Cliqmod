@@ -29,8 +29,7 @@ PREVIEWS = HERE / "previews"
 
 COLORS = {
     "shell": (0.80, 0.82, 0.86), "base_plate": (0.56, 0.60, 0.67),
-    "bracket_left": (0.96, 0.62, 0.25), "bracket_right": (0.96, 0.62, 0.25),
-    "plunger_left": (0.90, 0.32, 0.30), "plunger_right": (0.90, 0.32, 0.30),
+    "keycap_left": (0.93, 0.93, 0.90), "keycap_right": (0.93, 0.93, 0.90),
     "knob": (0.30, 0.30, 0.33),
     "breadboard": (0.97, 0.97, 0.93), "devkit": (0.16, 0.22, 0.48),
     "perfboard": (0.86, 0.70, 0.36), "conn_left": (0.85, 0.68, 0.20), "conn_right": (0.85, 0.68, 0.20),
@@ -58,7 +57,7 @@ CLEARANCES = [
     ("oled_pins", "devkit", "OLED's pins (cut short) above the DevKit's USB-C ports"),
     ("oled", "encoder", "OLED to encoder"),
     ("encoder", "devkit", "encoder legs above the DevKit"),
-    ("encoder", "bracket_right", "encoder to a button bracket"),
+    ("encoder", "switch_right", "encoder to a button switch"),
     ("switch_right", "breadboard", "button switch legs above the breadboard (flat wires go here)"),
     ("switch_right", "perfboard", "button switch legs above the perfboard"),
     ("devkit", "shell", "DevKit to shell (USB-C ports sit in the back opening)"),
@@ -69,7 +68,8 @@ CLEARANCES = [
     ("conn_left", "lcd", "left connector to the LCD"),
     ("knob", "shell", "knob above the top surface"),
     ("knob", "encoder_nut", "knob to encoder nut"),
-    ("plunger_right", "shell", "plunger flange below the top plate at rest"),
+    ("keycap_right", "shell", "keycap skirt above the top at rest"),
+    ("keycap_right", "knob", "keycap to the knob"),
 ]
 
 
@@ -182,7 +182,8 @@ def previews(parts: dict[str, Part], dums: dict[str, Part]):
     display = "LCD" if bc.DISPLAY == "lcd" else "OLED"
     version = f"{display}, {bc.BOARD}"
     everything = {**parts, **dums}
-    outside = ["shell", "base_plate", "knob", "plunger_left", "plunger_right", "conn_left", "conn_right",
+    outside = ["shell", "base_plate", "knob", "keycap_left", "keycap_right", "switch_left", "switch_right",
+               "conn_left", "conn_right",
                "magnets"]
 
     # 1. outside
@@ -200,11 +201,10 @@ def previews(parts: dict[str, Part], dums: dict[str, Part]):
           out / "2_sections.png", f"Sections with the stand-in parts ({version} version)",
           f"green {'LCD + backpack' if bc.DISPLAY == 'lcd' else 'OLED'}, blue encoder, navy DevKit "
           + ("on the white breadboard" if bc.BOARD == "breadboard" else "on the tan perfboard, gold connectors")
-          + ", black 12x12 switch, orange bracket, red plunger. Back of the case is on the right.")
+          + ", black MX switch under a white keycap. Back of the case is on the right.")
 
     # 3. inside the shell, upside down: what gets mounted before the base plate goes on
-    top_side = ["shell", "lcd", "lcd_pins", "oled", "oled_pins", "encoder", "bracket_left",
-                "bracket_right", "switch_left", "switch_right", "plunger_left", "plunger_right"]
+    top_side = ["shell", "lcd", "lcd_pins", "oled", "oled_pins", "encoder", "switch_left", "switch_right"]
     img = render(_items(everything, keep=top_side), az=-120, el=-62, size=(1000, 820))
     bottom = ["base_plate", "breadboard", "perfboard", "devkit"]
     img2 = render(_items(everything, keep=bottom), az=-58, el=40, size=(1000, 820))
@@ -214,8 +214,7 @@ def previews(parts: dict[str, Part], dums: dict[str, Part]):
     # 4. print layout
     layout = bc.print_layout()
     spots = bc.PRINT_SPOTS
-    color_of = {"shell": "shell", "base_plate": "base_plate", "button_bracket": "bracket_left",
-                "plunger": "plunger_left", "knob": "knob"}
+    color_of = {"shell": "shell", "base_plate": "base_plate", "keycap": "keycap_left", "knob": "knob"}
     items = []
     for name, (part, count) in layout.items():
         for x, y in spots[name][:count]:
@@ -294,14 +293,15 @@ def module_previews(mc, parts: dict[str, Part], dums: dict[str, Part]):
         scene = {**plate, **seated}
         img_a = render(_items(scene, cut_x=0.0), az=0, el=6, size=(700, 620))
         img_b = render(_items({"keycaps": cap}), az=-60, el=-55, size=(700, 620))
-        printed = Pos(0, 0, mc.KEY_H) * Rot(180, 0, 0) * cap
-        img_c = render(_items({"keycaps": printed}), az=-60, el=40, size=(700, 620))
+        img_c = render(_items({"keycaps": cap}), az=-60, el=40, size=(700, 620))
         _save([img_a, img_b, img_c],
               ["section: cross in the socket, stem on the slider", "from below: stem and cross socket",
-               "print orientation: top face on the bed"],
-              out / "5_keycap.png", f"Printed keycap: {mc.KEY_BASE:g} mm 1u, {mc.KEY_H:g} mm tall, flat top",
+               "print orientation: upright, skirt on the bed"],
+              out / "5_keycap.png", f"Printed keycap: {mc.KEY_BASE:g} mm 1u, {mc.KEY_H:g} mm tall, level top with a "
+              f"{mc.KEY_DISH:g} mm spherical dish",
               f"Cross socket {mc.KEY_CROSS_L:g} x {mc.KEY_CROSS_W:g} mm (KEY_CROSS_W, from the KEY row of the "
-              f"test coupon). No supports: the sides lean out ~20 deg and the stem grows straight up.")
+              f"test coupon). No supports: the sides lean in ~17 deg, the stem grows straight up from the bed, "
+              f"and the inside of the top bridges 3-4 mm.")
 
 
 def run_modules(names: list[str], only_check: bool) -> int:

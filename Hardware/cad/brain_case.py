@@ -32,6 +32,8 @@ from build123d import *
 
 from shared import (C, MAX, MIN, CONN_TAILS, PB_POST_D, PB_POST_H,
                     _box, _cyl, _engrave, _union, joint_features, joint_reach, perfboard_posts)
+from shared import (KEY_BASE, KEY_H, MX_BELOW, MX_CROSS_H, MX_CUT, MX_PINS, MX_PITCH, MX_PLATE_T,
+                    MX_RIB_W, MX_STEM_TOP, MX_TRAVEL, keycap)
 
 # =============================================================================== overall
 CASE_W = 90.0          # x. Same 90 x 90 footprint as every Cliqmod module (README)
@@ -163,28 +165,10 @@ ENC_TAB = (1.0, 1.0, 1.0)  # Measured roughly. Solid anti-rotation tab on the bo
 ENC_TAB_NOTCH_W = 3.5  # its notch, across. Runs from the bushing hole out to the pocket wall.
 ENC_TAB_CLEAR = 0.4    # notch depth above the tab
 
-# 12 x 12 x 7.3 tactile switches under printed plungers
-BTN_X = 25.0           # buttons at x = -BTN_X (left) and +BTN_X (right)
-BTN_HOLE_D = 9.6       # COUPON. Plunger cap hole
-SW_SIZE = 11.9         # Measured (11.8-11.9)
-SW_HEIGHT = 7.1        # Measured. Body bottom to actuator top
-SW_POCKET = 12.4       # COUPON. 0.25 a side round the measured body
-SW_POCKET_DEPTH = 2.0
-SW_LEG_X = 6.25        # the legs leave the body on its -x and +x sides
-SW_SLOT_W, SW_SLOT_L = 1.8, 8.0
-BRK_W, BRK_D, BRK_T = 18.0, 30.0, 3.0   # bracket that holds a switch
-BRK_SCREW_DY = 11.0    # bracket screws, in front of and behind the switch
-BRK_STANDOFF_D = 5.5
-M25_CLEAR_D = 2.8
-
-PLG_CAP_D = 9.0        # plunger cap, through the top plate
-PLG_PROUD = 1.5        # cap height above the top surface
-PLG_FLANGE_D = 12.5    # keeps the plunger inside
-PLG_FLANGE_T = 1.2
-PLG_STEM_D = 7.0       # presses the switch. 45 deg cone up to the flange.
-PLG_STEM_L = 1.0
-PLG_REST_GAP = 0.2     # flange to top plate at rest. If the stack is a hair long, the
-                       # switch is not held down (its travel is only ~0.25 mm).
+# MX switches under printed keycaps, the same as the Button Matrix's (shared.py)
+BTN_X = 27.0           # buttons at x = -BTN_X (left) and +BTN_X (right)
+BTN_POCKET = MX_PITCH - MX_RIB_W   # the top is thinned to MX_PLATE_T over this square, from below,
+                                   # so the switch's clips can catch; as on the Button Matrix
 
 # encoder knob
 KNOB_D = 22.0
@@ -229,12 +213,8 @@ def _derive() -> None:
     ENC_MOUNT_Z = Z_IN + ENC_POCKET_DEPTH    # top face of the encoder body
     SHAFT_TOP = ENC_MOUNT_Z + ENC_SHAFT_L
 
-    PLG_CONE_H = (PLG_FLANGE_D - PLG_STEM_D) / 2
-    PLG_CAP_L = TOP_T + PLG_REST_GAP + PLG_PROUD
-    PLG_LEN = PLG_STEM_L + PLG_CONE_H + PLG_FLANGE_T + PLG_CAP_L
-    Z_SW_TOP = Z_IN - PLG_REST_GAP - PLG_FLANGE_T - PLG_CONE_H - PLG_STEM_L
-    Z_BRK_TOP = Z_SW_TOP - SW_HEIGHT + SW_POCKET_DEPTH
-    BRK_STANDOFF_L = Z_IN - Z_BRK_TOP
+    KEY_Z = CASE_H + MX_STEM_TOP - MX_CROSS_H                # a seated cap's skirt bottom, at rest
+    MX_Z_PINS = CASE_H - MX_PLATE_T - MX_BELOW - MX_PINS     # where the switch pins end
 
     PLATE_HALF_D = IN_Y - PLATE_GAP
     BB_STOP_T = min(2.0, 2 * PLATE_HALF_D - BB_L - 0.2)   # whatever the breadboard leaves, up to 2
@@ -273,9 +253,13 @@ def _check() -> None:
         assert PB_W / 2 < IN_X - joint_reach(WALL) - CONN_TAILS, "perfboard runs into the connector tails"
         assert not SIDE_WINDOWS, "SIDE_WINDOWS is for the breadboard base; the perfboard one has connectors"
         assert DK_BACK_Y + DK_USB_OVERHANG < IN_Y - 0.3, "the DevKit's USB-C ports hit the back wall"
-    assert BTN_X + BRK_W / 2 < IN_X - BOSS or abs(CONTROLS_Y) + BRK_D / 2 < IN_Y - BOSS, \
-        "button bracket hits a corner boss"
-    assert BTN_X - PLG_FLANGE_D / 2 > ENC_POCKET / 2 + 2, "plunger flange hits the encoder"
+    assert BTN_X + BTN_POCKET / 2 < IN_X - BOSS or abs(CONTROLS_Y) + BTN_POCKET / 2 < IN_Y - BOSS, \
+        "button pocket runs into a corner boss"
+    assert BTN_X + BTN_POCKET / 2 < IN_X - 1.0, "button pocket runs into the side wall"
+    assert BTN_X - BTN_POCKET / 2 > ENC_POCKET / 2 + 2, "button pocket runs into the encoder pocket"
+    assert BTN_X - KEY_BASE / 2 - KNOB_D / 2 >= 5.0, "keycaps crowd the knob"
+    assert BTN_X + KEY_BASE / 2 <= CASE_W / 2 - 5.0, "keycaps reach the edge of the top"
+    assert KEY_Z - MX_TRAVEL - CASE_H > 3.0, "keycap skirts hit the top at the bottom of the press"
     assert TOP_T - ENC_POCKET_DEPTH - ENC_TAB[2] - ENC_TAB_CLEAR >= 0.4, "the tab notch nearly breaks through the top"
     if KNOB_SHAFT == "D":
         assert KNOB_RECESS_H + 2.0 < KNOB_H - KNOB_TOP_SKIN - KNOB_FLAT_LEN, \
@@ -283,7 +267,6 @@ def _check() -> None:
     else:
         assert KNOB_H - KNOB_TOP_SKIN - KNOB_RECESS_H >= KNOB_KNURL_GRIP, \
             "knob too short for the shaft: too little knurl above the nut recess"
-    assert BRK_STANDOFF_L > 3.0
     if DISPLAY == "lcd":
         assert LCD_PCB_W / 2 + 0.5 < IN_X, "LCD board is wider than the inside of the case"
         assert LCD_HOLE_DX / 2 + LCD_STANDOFF_D / 2 < IN_X, "LCD standoffs run into the walls"
@@ -408,15 +391,11 @@ def shell() -> Part:
     # Encoder: bushing hole, pocket for the body, notch for its tab
     cuts += encoder_cuts(0, CONTROLS_Y, Z_IN)
 
-    # Buttons: plunger holes, and standoffs for the switch brackets
+    # Buttons: MX cut-outs, with the top thinned to MX_PLATE_T round each for the clips
     for sx in (-1, 1):
         x = sx * BTN_X
-        cuts.append(_cyl(BTN_HOLE_D, TOP_T + 2, at=(x, CONTROLS_Y, Z_IN - 1)))
-        for sy in (-1, 1):
-            y = CONTROLS_Y + sy * BRK_SCREW_DY
-            post, hole = _hanging_standoff(x, y, BRK_STANDOFF_D, BRK_STANDOFF_L, M25_TAP_D, TOP_T - 1.0)
-            adds.append(post)
-            cuts.append(hole)
+        cuts.append(_box(BTN_POCKET, BTN_POCKET, TOP_T - MX_PLATE_T + 0.01, at=(x, CONTROLS_Y, Z_IN - 0.01)))
+        cuts.append(_box(MX_CUT, MX_CUT, TOP_T + 2, at=(x, CONTROLS_Y, Z_IN - 1)))
 
     # USB-C opening in the back wall
     usb_plane = Plane(origin=(0, IN_Y - 1.0, USB_Z), x_dir=(1, 0, 0), z_dir=(0, 1, 0))
@@ -471,35 +450,6 @@ def base_plate() -> Part:
     plate = plate - _engrave(PLATE_LABEL, under, 4.5, 0.5, Vector(0, 0, 1))
     plate.label = "base_plate"
     return plate
-
-
-# =============================================================================== button parts
-def button_bracket() -> Part:
-    """Holds one 12 x 12 switch under its plunger. Local origin: bottom centre."""
-    b = Box(BRK_W, BRK_D, BRK_T, align=(C, C, MIN))
-    b = fillet(b.edges().filter_by(Axis.Z), 2.0)
-    b = b - _box(SW_POCKET, SW_POCKET, SW_POCKET_DEPTH + 1, at=(0, 0, BRK_T - SW_POCKET_DEPTH))
-    for sx in (-1, 1):
-        b = b - _box(SW_SLOT_W, SW_SLOT_L, BRK_T + 2, at=(sx * SW_LEG_X, 0, -1))
-    for sy in (-1, 1):
-        b = b - _cyl(M25_CLEAR_D, BRK_T + 2, at=(0, sy * BRK_SCREW_DY, -1))
-    b.label = "button_bracket"
-    return b
-
-
-def plunger() -> Part:
-    """Button cap. Local origin: centre of the stem's bottom face (prints this way up)."""
-    z = 0.0
-    p = _cyl(PLG_STEM_D, PLG_STEM_L)
-    z += PLG_STEM_L
-    p = p + Pos(0, 0, z - 0.01) * Cone(PLG_STEM_D / 2, PLG_FLANGE_D / 2, PLG_CONE_H + 0.01, align=(C, C, MIN))
-    z += PLG_CONE_H
-    p = p + _cyl(PLG_FLANGE_D, PLG_FLANGE_T, at=(0, 0, z - 0.01))
-    z += PLG_FLANGE_T
-    p = p + _cyl(PLG_CAP_D, PLG_CAP_L, at=(0, 0, z - 0.01))
-    p = fillet(p.edges().group_by(Axis.Z)[-1], 1.0)
-    p.label = "plunger"
-    return p
 
 
 def encoder_cuts(x: float, y: float, z_in: float) -> list[Part]:
@@ -562,11 +512,10 @@ def knob() -> Part:
 # =============================================================================== assembly / export
 def printed_parts() -> dict[str, Part]:
     """Every printed part in its assembled position."""
-    brk, plg = button_bracket(), plunger()
+    cap = keycap()
     parts = {"shell": shell(), "base_plate": base_plate()}
     for name, sx in (("left", -1), ("right", 1)):
-        parts[f"bracket_{name}"] = Pos(sx * BTN_X, CONTROLS_Y, Z_BRK_TOP - BRK_T) * brk
-        parts[f"plunger_{name}"] = Pos(sx * BTN_X, CONTROLS_Y, Z_SW_TOP) * plg
+        parts[f"keycap_{name}"] = Pos(sx * BTN_X, CONTROLS_Y, KEY_Z) * cap
     parts["knob"] = Pos(0, CONTROLS_Y, KNOB_Z0) * knob()
     for name, p in parts.items():
         p.label = name
@@ -579,8 +528,7 @@ def print_layout() -> dict[str, tuple[Part, int]]:
     return {
         "shell": (Pos(0, 0, CASE_H) * Rot(180, 0, 0) * shell(), 1),      # top face on the bed
         "base_plate": (base_plate(), 1),                                    # label side on the bed
-        "button_bracket": (button_bracket(), 2),
-        "plunger": (plunger(), 2),                                          # stem on the bed
+        "keycap": (keycap(), 2),                                            # upright, skirt on the bed
         "knob": (Pos(0, 0, KNOB_H) * Rot(180, 0, 0) * knob(), 1),           # top on the bed
     }
 
@@ -600,8 +548,7 @@ def summary() -> str:
         ("base", f"{BB_W:.1f} x {BB_L:.1f} breadboard" if BOARD == "breadboard" else
                  f"{PB_W:.0f} x {PB_L:.0f} perfboard, top at z {PB_TOP:.1f}; DevKit underside at {DK_Z:.1f}"),
         ("USB opening centre z", f"{USB_Z:.1f}"),
-        ("switch actuator top z", f"{Z_SW_TOP:.2f} (bracket standoffs {BRK_STANDOFF_L:.2f})"),
-        ("plunger length", f"{PLG_LEN:.2f}"),
+        ("buttons", f"MX at x +-{BTN_X:g}, keycap tops at z {KEY_Z + KEY_H:.1f}; pins end at z {MX_Z_PINS:.1f}"),
         ("knob height / nut recess", f"{KNOB_H:.1f} / {KNOB_RECESS_H:.1f}"),
     ]
     return "\n".join(f"  {k:<26} {v}" for k, v in rows)
@@ -610,7 +557,7 @@ def summary() -> str:
 # Where each part sits on the print plate (3MF and preview), print orientation.
 PRINT_SPOTS = {
     "shell": [(-52, 40)], "base_plate": [(-52, -55)],
-    "button_bracket": [(10, -40), (34, -40)], "plunger": [(10, -5), (30, -5)],
+    "keycap": [(12, -30), (34, -30)],
     "knob": [(55, -5)],
 }
 EXPORTS = Path(__file__).parent / "exports"

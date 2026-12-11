@@ -119,16 +119,9 @@ def encoder_nut() -> Part:
     return _cyl(11.0, 2.5, at=(0, y, bc.CASE_H)) - _cyl(7.0, 3.0, at=(0, y, bc.CASE_H - 0.25))
 
 
-def tact_switch(sx: int) -> Part:
-    x, y = sx * bc.BTN_X, bc.CONTROLS_Y
-    bottom = bc.Z_SW_TOP - bc.SW_HEIGHT
-    parts = [
-        _box(bc.SW_SIZE, bc.SW_SIZE, 3.6, at=(x, y, bottom)),
-        _box(3.8, 3.8, bc.SW_HEIGHT - 3.6, at=(x, y, bottom + 3.6)),
-        *[_box(0.8, 0.8, 3.5, at=(x + lx * bc.SW_LEG_X, y + ly * 2.5, bottom), align=(C, C, MAX))
-          for lx in (-1, 1) for ly in (-1, 1)],
-    ]
-    return _union(parts)
+def mx_switch(sx: int) -> Part:
+    """One of the two buttons: an MX switch clipped into the top, wires on its two pins."""
+    return shared.mx_switch(sx * bc.BTN_X, bc.CONTROLS_Y, bc.CASE_H)
 
 
 def all_dummies() -> dict[str, Part]:
@@ -144,7 +137,7 @@ def all_dummies() -> dict[str, Part]:
     else:
         d.update(oled=oled(), oled_pins=oled_pins())
     d.update(encoder=encoder(), encoder_nut=encoder_nut(),
-             switch_left=tact_switch(-1), switch_right=tact_switch(1))
+             switch_left=mx_switch(-1), switch_right=mx_switch(1))
     for name, p in d.items():
         p.label = name
     return d

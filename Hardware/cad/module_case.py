@@ -17,7 +17,7 @@ Both lie flat on the desk with their controls on top, like the brain.
            other modules: the back edges line up (USB cables in one line) and the
            faders reach toward you.
   buttons  Button Matrix, 90 x 90 x 30 mm. 16 MX switches clip into the top, hand-wired
-           with one diode each, with printed flat-topped keycaps. (The aluminium version
+           with one diode each, with printed dished keycaps. (The aluminium version
            is 25 mm: its PCB sits right under the plate. Hand wiring and the Zero on
            perfboard need the extra 5 mm.)
 
@@ -38,6 +38,10 @@ from shared import (C, MAX, MIN, PB_HOLE_INSET, PB_POST_D, PB_POST_H, PB_T, USB_
                     ZERO_USB_OVERHANG, _box, _cyl, _engrave, _union, connector_dummy, joint_features,
                     joint_reach, joint_y, magnet_dummies, perfboard_dummy, perfboard_posts, zero_dummy,
                     zero_usb_z)
+from shared import (KEY_BASE, KEY_CEILING, KEY_CROSS_DEPTH, KEY_CROSS_L, KEY_CROSS_W, KEY_DISH, KEY_H,
+                    KEY_STEM_D, KEY_TOP, MX_BELOW, MX_CROSS_H, MX_CUT, MX_PINS, MX_PITCH, MX_PLATE_T, MX_RIB_H,
+                    MX_RIB_W, MX_STEM_TOP, MX_TRAVEL, MX_WIRING, key_cross, keycap)
+from shared import mx_switch as _mx_switch
 
 # =============================================================================== both modules
 # The shell, base plate, screws and corner bosses are the brain's (brain_case.py).
@@ -98,35 +102,7 @@ LED_X = COL_X - 12.0   # strip centre, on the inner side of each fader
 LED_W, LED_L = 10.4, 58.0   # 8 LEDs of a 144 LEDs/m strip (10 mm wide) fit
 
 # =============================================================================== Button Matrix
-MX_PITCH = 19.05
-MX_CUT = 14.0          # Coupon: the switch clips into all of 13.9-14.2; 14.0 is the MX standard
-MX_PLATE_T = 1.5       # the switch clips need 1.5 mm; the rest of the top stays TOP_T
-MX_RIB_W, MX_RIB_H = 1.6, 2.0   # stiffening ribs under the plate, between the switches
-MX_BELOW = 3.8         # Measured. Switch housing below the plate: 5.3 from the seam between its
-                       # halves, less the plate. It rests a little lower, so this errs on the safe side
-MX_PINS = 3.3          # pins below the housing
-MX_POST_D, MX_POST_L = 4.0, 3.0   # the round plastic post in the middle, below the housing
-MX_WIRING = 2.0        # diodes and wires soldered on the pins hang this much lower
-MX_STEM_TOP = 11.6     # stem top above the plate's top face, at rest (Cherry MX datasheet)
-MX_CROSS_H = 3.6       # the cross on top of the stem; a cap's stem sits on the slider below it
-MX_TRAVEL = 4.0
-
-# Printed keycaps: a flat-topped 1u cap with straight sloped sides (like the DSA profile),
-# so all 16 are the same and print top face down with no supports.
-KEY_BASE = 18.0        # skirt, square: 1.05 mm between caps at 19.05 mm
-KEY_TOP = 12.6         # top face
-KEY_H = 7.6            # skirt bottom to top face
-KEY_WALL = 1.2         # 3 perimeters, measured square to the sloped side
-KEY_TOP_T = 1.6
-KEY_R_BASE, KEY_R_TOP = 1.2, 2.0   # corner radii
-KEY_EDGE = 0.5         # chamfer round the top face; it prints on the bed, so it also hides elephant's foot
-KEY_STEM_D = 5.5       # round stem round the cross socket, as on bought caps: it dips into the
-                       # switch housing at the bottom of the press, so it can't be fatter
-KEY_CROSS_L = 4.2      # both arms of the cross socket (the switch's cross is 4.0)
-KEY_CROSS_W = 1.45     # Coupon. Arm width. The switch's arms are 1.17 and 1.31; one width fits
-                       # either way round, and the thicker arm does the gripping
-KEY_CROSS_DEPTH = 4.2  # deeper than MX_CROSS_H, so the stem bottoms on the slider, not the cross
-
+# MX switch and keycap sizes are in shared.py: the brain's two buttons use them too.
 
 # =============================================================================== derived
 def _derive() -> None:
@@ -188,7 +164,7 @@ def _check() -> None:
         assert MX_POCKET < IN_X - 1.0
         assert MX_PITCH - KEY_BASE >= 0.8, "keycaps rub on each other"
         assert KEY_CROSS_DEPTH >= MX_CROSS_H + 0.3, "the stem's cross bottoms out in the keycap"
-        assert KEY_H - KEY_TOP_T > KEY_CROSS_DEPTH + 0.8, "the cross socket breaks through the keycap's top"
+        assert KEY_CEILING > KEY_CROSS_DEPTH + 0.8, "the cross socket breaks through the keycap's top"
         assert KEY_Z - MX_TRAVEL - MX_Z_TOP > 3.0, "keycap skirts hit the top at the bottom of the press"
         assert KEY_STEM_D <= 5.6, "keycap stem too fat for the switch housing"
         assert (KEY_STEM_D - KEY_CROSS_L) / 2 >= 0.5, "stem wall round the cross tips too thin"
@@ -288,38 +264,6 @@ def base_plate() -> Part:
     return plate
 
 
-# =============================================================================== keycap
-def key_cross(width: float = None, depth: float = KEY_CROSS_DEPTH, z0: float = 0.0) -> Part:
-    """The cross socket for the switch's stem, from z0 upward (cut it out of a stem)."""
-    w = KEY_CROSS_W if width is None else width
-    return _union([_box(KEY_CROSS_L, w, depth, at=(0, 0, z0)), _box(w, KEY_CROSS_L, depth, at=(0, 0, z0))])
-
-
-def keycap() -> Part:
-    """Printed 1u MX keycap. Local origin: centre of the skirt's bottom edge, top face up.
-
-    A hollow frustum with a round stem hanging from the inside of the top. The stem ends
-    flush with the skirt, as on bought caps. Printed top face down, the sides lean out at
-    ~20 deg and the stem grows straight up from the top, so nothing needs supports.
-    """
-    slope = (KEY_BASE - KEY_TOP) / 2 / KEY_H                 # run per unit of height, each side
-    wall = KEY_WALL * (1 + slope ** 2) ** 0.5                # horizontal wall for KEY_WALL square to the side
-    ceiling = KEY_H - KEY_TOP_T
-    outer = loft([Plane.XY * RectangleRounded(KEY_BASE, KEY_BASE, KEY_R_BASE),
-                  Plane.XY.offset(KEY_H) * RectangleRounded(KEY_TOP, KEY_TOP, KEY_R_TOP)])
-    outer = chamfer(outer.edges().group_by(Axis.Z)[-1], KEY_EDGE)
-    w0 = KEY_BASE - 2 * wall
-    w1 = KEY_BASE - 2 * slope * ceiling - 2 * wall
-    inner = loft([Plane.XY.offset(-0.01) * RectangleRounded(w0, w0, max(KEY_R_BASE - wall, 0.4)),
-                  Plane.XY.offset(ceiling) * RectangleRounded(w1, w1, max(KEY_R_TOP - wall, 0.4))])
-    cap = outer - inner
-    stem = _cyl(KEY_STEM_D, ceiling + 0.02, at=(0, 0, 0))
-    stem = chamfer(stem.edges().group_by(Axis.Z)[0], 0.3)   # lead-in onto the switch
-    cap = cap + stem - key_cross(z0=-0.01)
-    cap.label = "keycap"
-    return cap
-
-
 # =============================================================================== assembly / export
 def _knob_at(sx: int) -> Part:
     """The brain's knob: same EC11, same top thickness, so the same height."""
@@ -346,7 +290,7 @@ def print_layout() -> dict[str, tuple[Part, int]]:
     if MODULE == "fader":
         out["knob"] = (Pos(0, 0, bc.KNOB_H) * Rot(180, 0, 0) * bc.knob(), 2)
     else:
-        out["keycap"] = (Pos(0, 0, KEY_H) * Rot(180, 0, 0) * keycap(), 16)      # top face on the bed
+        out["keycap"] = (keycap(), 16)                                          # upright, skirt on the bed
     return out
 
 
@@ -405,19 +349,7 @@ def led_strip(sx: int) -> Part:
 
 
 def mx_switch(x: float, y: float) -> Part:
-    top = MX_Z_TOP
-    stem_base = top + MX_STEM_TOP - MX_CROSS_H
-    parts = [
-        _box(15.6, 15.6, 5.0, at=(x, y, top)),                                     # upper housing
-        _cyl(5.0, stem_base - top - 5.0, at=(x, y, top + 5.0)),                    # slider, at rest
-        _box(4.0, 1.17, MX_CROSS_H, at=(x, y, stem_base)),                         # the cross
-        _box(1.31, 4.0, MX_CROSS_H, at=(x, y, stem_base)),
-        _box(13.9, 13.9, MX_BELOW, at=(x, y, top - MX_PLATE_T), align=(C, C, MAX)),  # lower housing
-        _box(1.2, 1.2, MX_PINS + MX_WIRING, at=(x - 3.81, y + 2.54, top - MX_PLATE_T - MX_BELOW), align=(C, C, MAX)),
-        _box(1.2, 1.2, MX_PINS + MX_WIRING, at=(x + 2.54, y + 5.08, top - MX_PLATE_T - MX_BELOW), align=(C, C, MAX)),
-        _cyl(MX_POST_D, MX_POST_L, at=(x, y, top - MX_PLATE_T - MX_BELOW), align=(C, C, MAX)),   # centre post
-    ]
-    return _union(parts)
+    return _mx_switch(x, y, MX_Z_TOP)
 
 
 def stand_ins() -> dict[str, Part]:
@@ -463,8 +395,8 @@ def summary() -> str:
         rows += [
             ("switch plate", f"{MX_PLATE_T:g} mm, {MX_CUT:g} mm cut-outs at {MX_PITCH:g} mm"),
             ("switch pins end at z", f"{MX_Z_PINS:.1f} (wiring to ~{MX_Z_PINS - MX_WIRING:.1f})"),
-            ("keycaps", f"{KEY_BASE:g} -> {KEY_TOP:g} x {KEY_H:g} mm, cross {KEY_CROSS_L:g} x {KEY_CROSS_W:g}; "
-                        f"top at z {KEY_Z + KEY_H:.1f}, skirt {KEY_Z - MX_TRAVEL - MX_Z_TOP:.1f} above the "
+            ("keycaps", f"{KEY_BASE:g} -> {KEY_TOP:g} x {KEY_H:g} mm, {KEY_DISH:g} mm dish, cross {KEY_CROSS_L:g} x "
+                        f"{KEY_CROSS_W:g}; top at z {KEY_Z + KEY_H:.1f}, skirt {KEY_Z - MX_TRAVEL - MX_Z_TOP:.1f} above the "
                         f"top when pressed"),
         ]
     return "\n".join(f"  {k:<26} {v}" for k, v in rows)

@@ -466,10 +466,10 @@ def brain():
         O.lead(name, b.h(3, 13 + i), ([DISP] * 5 + [V33, GND])[i])
     E = Block(s, 830, 175, "Encoder + buttons (top)", [("button right", ROW), ("button left", ROW), ("encoder SW", ENC_A),
                                                         ("encoder B", ENC_A), ("encoder A", ENC_A), ("encoder C + SW2", GND),
-                                                        ("buttons' other legs", GND)],
+                                                        ("buttons' other pins", GND)],
               b.h(18, 14)[1], p, side="left")
     for i, name in enumerate(["button right", "button left", "encoder SW", "encoder B", "encoder A",
-                              "encoder C + SW2", "buttons' other legs"]):
+                              "encoder C + SW2", "buttons' other pins"]):
         E.lead(name, b.h(18, 14 + i), ([ROW] * 2 + [ENC_A] * 3 + [GND] * 2)[i])
 
     tx = 1060
@@ -484,7 +484,7 @@ def brain():
         ("pin 7  ADDR", "left GPIO 18, right GPIO 21", ADDR),
         ("Top half: Dupont wires onto the male pins", "", ""),
         ("encoder A / B / SW", "GPIO 4 / 5 / 6. C and SW2 to GND.", ENC_A),
-        ("button left / right", "GPIO 7 / 15. Other legs to GND.", ROW),
+        ("button left / right", "GPIO 7 / 15. Their other pins to GND.", ROW),
         ("OLED D0 D1 CS DC RES", "GPIO 39 / 40 / 41 / 42 / 2", DISP),
         ("OLED VCC / GND", "3V3 / GND", V33),
     ]

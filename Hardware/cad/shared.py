@@ -18,6 +18,8 @@ have a row of sizes on test_coupon.py; they read Coupon once tested.
 """
 from __future__ import annotations
 
+import math
+
 from build123d import *
 
 C, MIN, MAX = Align.CENTER, Align.MIN, Align.MAX
@@ -204,3 +206,99 @@ def zero_dummy(cx: float, y_usb_end: float, pb_top: float) -> Part:
 def zero_usb_z(pb_top: float) -> float:
     """Height of the Zero's USB-C centre line, for a perfboard whose top face is pb_top."""
     return pb_top + HEADER_PLASTIC + ZERO_T + USB_C[2] / 2
+
+
+# =============================================================================== MX switches + keycaps
+# Used by the Button Matrix and by the brain's two buttons.
+MX_PITCH = 19.05
+MX_CUT = 14.0          # Coupon: the switch clips into all of 13.9-14.2; 14.0 is the MX standard
+MX_PLATE_T = 1.5       # the switch clips need 1.5 mm; the rest of the top stays TOP_T
+MX_RIB_W, MX_RIB_H = 1.6, 2.0   # stiffening ribs under the plate, between the switches
+MX_BELOW = 3.8         # Measured. Switch housing below the plate: 5.3 from the seam between its
+                       # halves, less the plate. It rests a little lower, so this errs on the safe side
+MX_PINS = 3.3          # pins below the housing
+MX_POST_D, MX_POST_L = 4.0, 3.0   # the round plastic post in the middle, below the housing
+MX_WIRING = 2.0        # diodes and wires soldered on the pins hang this much lower
+MX_STEM_TOP = 11.6     # stem top above the plate's top face, at rest (Cherry MX datasheet)
+MX_CROSS_H = 3.6       # the cross on top of the stem; a cap's stem sits on the slider below it
+MX_TRAVEL = 4.0
+
+# Printed keycaps: a 1u cap with straight sloped sides, a level top and a smooth spherical dish
+# that takes up the whole top, so it curves down to the middle from all four sides (like DSA
+# caps). All of them are the same, and they print upright with no supports.
+KEY_BASE = 18.0        # skirt, square: 1.05 mm between caps at 19.05 mm
+KEY_TOP = 12.6         # top face, square
+KEY_H = 9.0            # skirt bottom to the top's corners
+KEY_DISH = 1.2         # the dish: from the top's corners down to its middle (~0.7 below each edge's middle)
+KEY_MIN_TOP = 1.2      # plastic left under the middle of the dish, over the hollow
+KEY_WALL = 1.2         # 3 perimeters, measured square to the sloped side
+KEY_R_BASE, KEY_R_TOP = 1.2, 2.5   # corner radii
+KEY_EDGE = 0.6         # rounding along the top's edges
+KEY_STEM_D = 5.5       # round stem round the cross socket, as on bought caps: it dips into the
+                       # switch housing at the bottom of the press, so it can't be fatter
+KEY_CROSS_L = 4.2      # both arms of the cross socket (the switch's cross is 4.0)
+KEY_CROSS_W = 1.45     # Coupon. Arm width. The switch's arms are 1.17 and 1.31; one width fits
+                       # either way round, and the thicker arm does the gripping
+KEY_CROSS_DEPTH = 4.2  # deeper than MX_CROSS_H, so the stem bottoms on the slider, not the cross
+
+
+def key_cross(width: float = None, depth: float = KEY_CROSS_DEPTH, z0: float = 0.0) -> Part:
+    """The cross socket for the switch's stem, from z0 upward (cut it out of a stem)."""
+    w = KEY_CROSS_W if width is None else width
+    return _union([_box(KEY_CROSS_L, w, depth, at=(0, 0, z0)), _box(w, KEY_CROSS_L, depth, at=(0, 0, z0))])
+
+
+# The flat ceiling of the hollow inside: under the middle of the dish by KEY_MIN_TOP.
+KEY_CEILING = KEY_H - KEY_DISH - KEY_MIN_TOP
+
+
+def keycap() -> Part:
+    """Printed 1u MX keycap. Local origin: centre of the skirt's bottom edge, top up.
+
+    A hollow shell lofted from the square skirt to the square top, with a spherical dish
+    over the whole top and a round stem hanging from a flat ceiling inside. The stem ends
+    flush with the skirt, as on bought caps. Printed upright, skirt on the bed: the sides
+    lean in ~17 deg, the stem grows straight up, and the flat ceiling bridges the 3-4 mm
+    from the walls to the stem, so nothing needs supports, and the dish prints as a top surface.
+    """
+    outer = loft([Plane.XY * RectangleRounded(KEY_BASE, KEY_BASE, KEY_R_BASE),
+                  Plane.XY.offset(KEY_H) * RectangleRounded(KEY_TOP, KEY_TOP, KEY_R_TOP)])
+    # The dish: a sphere that meets the top's level just past its corners, so it cuts the
+    # whole top. The corners stay highest, the middle of each edge is a little lower, and
+    # the middle of the top is KEY_DISH below the corners, with no flat left anywhere.
+    corner = (KEY_TOP / 2 - KEY_R_TOP) * 2 ** 0.5 + KEY_R_TOP + 0.3
+    rad = (corner ** 2 + KEY_DISH ** 2) / (2 * KEY_DISH)
+    outer = outer - Pos(0, 0, KEY_H - KEY_DISH + rad) * Sphere(rad)
+    dish = next(f for f in outer.faces() if f.geom_type == GeomType.SPHERE)
+    outer = fillet(dish.edges(), KEY_EDGE)
+
+    # The hollow: walls KEY_WALL thick (measured level), up to the flat ceiling.
+    wall = KEY_WALL * 1.05                                    # level width of a wall leaning ~17 deg
+    slope = (KEY_BASE - KEY_TOP) / 2 / KEY_H
+    w0 = KEY_BASE - 2 * wall
+    w1 = KEY_BASE - 2 * slope * KEY_CEILING - 2 * wall
+    inner = loft([Plane.XY.offset(-0.01) * RectangleRounded(w0, w0, max(KEY_R_BASE - wall, 0.4)),
+                  Plane.XY.offset(KEY_CEILING) * RectangleRounded(w1, w1, max(KEY_R_TOP - wall, 0.4))])
+    cap = outer - inner
+    stem = _cyl(KEY_STEM_D, KEY_CEILING + 0.02, at=(0, 0, 0))
+    stem = chamfer(stem.edges().group_by(Axis.Z)[0], 0.3)   # lead-in onto the switch
+    cap = cap + stem - key_cross(z0=-0.01)
+    cap.label = "keycap"
+    return cap
+
+
+def mx_switch(x: float, y: float, top: float) -> Part:
+    """Stand-in MX switch clipped into a plate whose top face is at z = top. Its two pins,
+    with wires or diodes soldered on, hang MX_WIRING below their ends."""
+    stem_base = top + MX_STEM_TOP - MX_CROSS_H
+    parts = [
+        _box(15.6, 15.6, 5.0, at=(x, y, top)),                                     # upper housing
+        _cyl(5.0, stem_base - top - 5.0, at=(x, y, top + 5.0)),                    # slider, at rest
+        _box(4.0, 1.17, MX_CROSS_H, at=(x, y, stem_base)),                         # the cross
+        _box(1.31, 4.0, MX_CROSS_H, at=(x, y, stem_base)),
+        _box(13.9, 13.9, MX_BELOW, at=(x, y, top - MX_PLATE_T), align=(C, C, MAX)),  # lower housing
+        _box(1.2, 1.2, MX_PINS + MX_WIRING, at=(x - 3.81, y + 2.54, top - MX_PLATE_T - MX_BELOW), align=(C, C, MAX)),
+        _box(1.2, 1.2, MX_PINS + MX_WIRING, at=(x + 2.54, y + 5.08, top - MX_PLATE_T - MX_BELOW), align=(C, C, MAX)),
+        _cyl(MX_POST_D, MX_POST_L, at=(x, y, top - MX_PLATE_T - MX_BELOW), align=(C, C, MAX)),   # centre post
+    ]
+    return _union(parts)

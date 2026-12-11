@@ -69,9 +69,9 @@ the desk and from the back edge:
 | `check_fit.py` | Collision check against the stand-ins, plus the images in `previews/` |
 
 `<case>` is `lcd-breadboard`, `lcd-perfboard`, `oled-breadboard`, `oled-perfboard`, `fader`
-or `buttons`. The four brain versions share the base plate's screws, the button brackets,
-the plungers and the knob. The modules reuse the brain's knob, encoder mount, walls,
-corner screws and base plate design.
+or `buttons`. The four brain versions share the base plate's screws, the keycaps and the knob. The
+modules reuse the brain's knob, encoder mount, walls, corner screws and base plate design;
+the brain's two buttons use the Button Matrix's MX switches and keycaps (`shared.py`).
 
 ## 1. Before you print: measure
 
@@ -83,7 +83,6 @@ Brain, all versions (`brain_case.py`):
 | Parameter | What to measure | Default |
 |---|---|---|
 | `DK_L`, `DK_W` | DevKit length (antenna included) and width | 63.2 × 28.2 |
-| `SW_SIZE`, `SW_HEIGHT` | tactile switch: body width; body bottom to top of the button | 11.9 / 7.1 |
 | `ENC_BODY` | encoder: body width, depth, height (no legs) | 12 × 13 × 6 |
 | `ENC_LEG_L` | encoder: legs below the body | 4.8 |
 | `ENC_SHAFT_L` | encoder: shaft tip above the top face of its metal body | 16 |
@@ -173,10 +172,10 @@ Try each part in its row of holes, then copy the size that fits best:
 | Coupon row | Fit you want | Parameter | v3 result |
 |---|---|---|---|
 | EC11 7.0–7.8 | encoder bushing slides in with no wobble | `ENC_HOLE_D` | 7.2 (7.0 scrapes the thread) |
-| BTN 9.4–9.8 | the printed plunger cap (9.0) drops through freely | `BTN_HOLE_D` | not tested yet (9.6) |
-| SW 12.1–12.5 | the switch body drops in and stays put | `SW_POCKET` | not tested yet (12.4): the pockets have no leg slots, so measure them with the caliper |
+| BTN 9.4–9.8 | the printed plunger cap (9.0) drops through freely | — | not needed: the brain's buttons are MX now |
+| SW 12.1–12.5 | the switch body drops in and stays put | — | not needed: the brain's buttons are MX now |
 | M2 tap 1.5–1.7 | an M2 screw cuts its own thread, firm, the boss doesn't split (OLED, perfboards) | `M2_TAP_D` | 2.0 (1.5–1.7 too tight) |
-| M2.5 tap 2.0–2.2 | the same for M2.5 (LCD, button brackets, slide pots) | `M25_TAP_D` | 2.2 |
+| M2.5 tap 2.0–2.2 | the same for M2.5 (LCD, slide pots) | `M25_TAP_D` | 2.2 |
 | M3 tap 2.5–2.7 | the same for M3 | `M3_TAP_D` | 2.8 (2.7 still hard to drive) |
 | M3 3.2 / 3.4 | M3 screw passes through; the flat head sits flush | `M3_CLEAR_D` | 3.4 |
 | MAG 6.0–6.4 | 6×2 mm magnet presses in and stays | `MAGNET_D` (shared) | 6.2 |
@@ -207,14 +206,16 @@ shell and the base plate separately from the STLs.
   - the display window has a 45° bevel
   - the bridges are short: the top edge of the USB opening, the connector's tail window,
     and the shallow rubber-foot circles under the base plate
-- **Small parts:** plungers stem down, knobs top face down, brackets flat, base plates
-  engraved side down.
-- **Keycaps:** top face down, like the shells, so the textured plate gives the tops their
-  finish. Each is a hollow cap with sides leaning out ~20° and a round stem growing straight
-  up from the top, so they need no supports either. 0.12–0.16 mm layers make the sloped
-  sides smoother; print them on their own (`buttons_keycaps_x16.3mf`) if you want that, or a
-  different colour from the case. Use a brim if your first layer is unreliable: each cap
-  only touches the plate with its 12.6 mm top.
+- **Small parts:** knobs top face down, base plates engraved side down.
+- **Keycaps** (16 for the Button Matrix, 2 on the brain's plate): upright, skirt on the bed.
+  The top is level with a smooth dish over all of it, 1.2 mm deep from the corners, so it
+  curves down to the middle from all four sides, and its edges are rounded; printing upright
+  makes all of that a smooth top surface. Each is a hollow cap with sides leaning in ~17°, a
+  round stem growing straight up from the bed, and a flat inside ceiling that bridges the
+  3–4 mm from the walls to the stem, so they need no supports. 0.12 mm layers make the dish
+  and the sloped sides smoother; print them on their own (`buttons_keycaps_x16.3mf`) if you
+  want that, or a different colour from the case. Each cap stands on just its thin skirt and
+  stem, so use a brim if your first layer is unreliable.
 
 ## 4. What else you need
 
@@ -223,7 +224,8 @@ Every case:
 - 4× stick-on rubber feet up to Ø10 mm
 
 Brain, all versions:
-- 4× M2.5×8 pan head: button brackets
+- 2 MX switches for the buttons, the same as the Button Matrix's (their keycaps are on the
+  print plate)
 - LCD: 4× M2.5×6 pan head, and an I²C level shifter (BSS138 4-channel or PCA9306). The
   backpack pulls SDA/SCL up to 5 V and the ESP32 is 3.3 V.
 - OLED: 4× M2×3 pan head. The screw can be at most the board's thickness + 2.5 mm long, or
@@ -268,18 +270,15 @@ and don't crank them.
      the bezel tight against the window. Set the backpack's contrast pot now, while you can
      still reach it.
    - **OLED:** pin header toward the back of the case (the USB end). Drop the glass into
-     its pocket and screw the board to the four short posts with M2×4. The posts are 0.2 mm
+     its pocket and screw the board to the four short posts with M2×3. The posts are 0.2 mm
      short, so the screws pull the glass against the window. Snug only: the glass is
      glued to the board and doesn't like being squeezed.
 3. **Encoder:** push the bushing up through its hole from inside, with the 3 legs toward
    the back of the case, so the small tab on the body's top drops into its notch. The
    square pocket and the tab stop it turning. Washer and nut on top. Knob on last.
-4. **Buttons:**
-   - Solder wires to two diagonally opposite legs of each switch. The legs come in pairs
-     that are joined inside, and a diagonal pair is never one of them.
-   - Drop a plunger into each hole from inside, cap first.
-   - Put a switch in each bracket, with the legs through the slots.
-   - Screw the bracket onto the two standoffs with M2.5×8.
+4. **Buttons:** clip an MX switch into each square hole from the top, pins toward the back
+   of the case, and solder a wire to each of its two pins. Push the keycaps on last, as on
+   the Button Matrix.
 5. **Base plate:**
    - Stick the breadboard down between the two rails, pushed back against the two stops.
    - Plug in the DevKit with its USB-C end toward the back, level with the breadboard's end.
@@ -291,8 +290,8 @@ and don't crank them.
    |---|---|---|
    | Encoder | + (KY-040 only) / GND (or C) | **3V3** (not 5V) / GND |
    | Encoder | CLK / DT / SW (or A / B / SW) | GPIO 4 / 5 / 6 |
-   | Left button | the two legs | GPIO 7 and GND |
-   | Right button | the two legs | GPIO 15 and GND |
+   | Left button | the two pins | GPIO 7 and GND |
+   | Right button | the two pins | GPIO 15 and GND |
 
    LCD version:
 
