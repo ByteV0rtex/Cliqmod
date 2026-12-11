@@ -36,7 +36,7 @@ One RP2040-Zero can run either module: flash `Fader.ino` or `Buttons.ino` as nee
 
 | Part | Qty | Notes |
 |---|---|---|
-| Tact switch, 6×6 mm, 4 legs | 4–16 | 4 make a 2×2 corner of the matrix, which is enough to prove the scan. 16 make the full 4×4. |
+| Tact switch, 6×6 or 12×12 mm, 4 legs | 4–16 | 4 make a 2×2 corner of the matrix, which is enough to prove the scan. 16 make the full 4×4. |
 | 1N4148 diode (through-hole) | 4–16 | One per switch, stripe toward the row |
 
 ### LED strip (optional, either module)

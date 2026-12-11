@@ -51,7 +51,7 @@ Parts lists for the Knob + Slider and Button Matrix, for the breadboard prototyp
 **Enclosure:** ~90×90×35mm CNC-machined aluminum, square footprint, with an RF window (see [Physical design](#physical-design))  
 **MCU:** ESP32-S3 DevKitC-1 (240MHz dual-core, native USB, WiFi). The DevKitC-1U variant with an external antenna is preferred inside metal.  
 **Display:** 1.3” SH1106 OLED (128×64) over SPI. The prototype runs either that OLED or a 1602A character LCD over I²C: set `DISPLAY_KIND` at the top of the firmware. The OLED dims after a minute without input and switches off after ten, so it doesn’t burn in. On a dark screen the encoder’s first turn or press only wakes it; the buttons and module controls always act.  
-**Controls:** 1× EC11 rotary encoder with click, 2× tactile buttons  
+**Controls:** 1× EC11 rotary encoder with click, 2× MX key switches with keycaps (the same switches and caps as the Button Matrix)  
 **Connectivity:** USB-C (native USB to the host computer: HID keyboard + USB-MIDI + serial), module connectors left and right  
 **Back panel:** USB-C port, WS2812B status LED
 
@@ -409,7 +409,7 @@ A Raspberry Pi Pico 2 can stand in for one or two modules on a brain port. It co
 - [x] Fault tolerance design (heartbeat, recovery, hot-plug)
 - [x] Brain prototype (ESP32-S3 + 1602A LCD test build)
 - [x] 1.3” SH1106 SPI OLED support (same 16×2 screens as the LCD; not yet tried on hardware)
-- [x] 3D-printable brain prototype case + fit-test coupon (modelled; first print pending)
+- [x] 3D-printable brain prototype case + fit-test coupon (coupon printed and its results applied; case print next)
 - [x] Web configuration interface (prototype)
 - [x] HID key mapping with combo parser
 - [x] Profile system with flash storage (LittleFS)
@@ -418,7 +418,7 @@ A Raspberry Pi Pico 2 can stand in for one or two modules on a brain port. It co
 - [x] Pairing code + per-device setup password
 - [x] Companion app — Deck mode + Config mode
 - [x] Mac companion menu-bar app (open app / Shortcut / AppleScript)
-- [x] Pico 2 module simulator for testing the brain (compiles; not yet run on hardware)
+- [x] Pico 2 module simulator for testing the brain (has run on hardware with the brain)
 - [x] Module firmware for the Knob+Slider and Button Matrix (RP2040-Zero; compiles, not yet run on hardware)
 - [ ] QR-code pairing on the OLED
 - [ ] Global LED current limiting

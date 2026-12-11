@@ -180,8 +180,8 @@ Try each part in its row of holes, then copy the size that fits best:
 | M3 3.2 / 3.4 | M3 screw passes through; the flat head sits flush | `M3_CLEAR_D` | 3.4 |
 | MAG 6.0–6.4 | 6×2 mm magnet presses in and stays | `MAGNET_D` (shared) | 6.2 |
 | KNOB 5.7–6.1 | push the knurled encoder shaft in up to its thread: a firm push, and turning the coupon like a knob clicks the encoder instead of slipping | `KNOB_KNURL_D` | 6.1 |
-| MX 13.9–14.2 | an MX switch clicks into the 1.5 mm plate and holds | `MX_CUT` (modules) | 14.0 (all of them hold) |
-| KEY 1.30–1.45 | push a switch's stem into the little cross socket: a firm push on, no wobble, pulls off by hand | `KEY_CROSS_W` (modules) | 1.45 |
+| MX 13.9–14.2 | an MX switch clicks into the 1.5 mm plate and holds | `MX_CUT` (shared) | 14.0 (all of them hold) |
+| KEY 1.30–1.45 | push a switch's stem into the little cross socket: a firm push on, no wobble, pulls off by hand | `KEY_CROSS_W` (shared) | 1.45 |
 
 Then rebuild:
 
