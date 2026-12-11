@@ -419,6 +419,7 @@ A Raspberry Pi Pico 2 can stand in for one or two modules on a brain port. It co
 - [x] Companion app — Deck mode + Config mode
 - [x] Mac companion menu-bar app (open app / Shortcut / AppleScript)
 - [x] Pico 2 module simulator for testing the brain (has run on hardware with the brain)
+- [x] Bring-up test sketch for a newly soldered brain (compiles; not yet run on hardware)
 - [x] Module firmware for the Knob+Slider and Button Matrix (RP2040-Zero; compiles, not yet run on hardware)
 - [ ] QR-code pairing on the OLED
 - [ ] Global LED current limiting

@@ -3,6 +3,7 @@
 | Folder | What | Status |
 |---|---|---|
 | [`Brain`](Brain/) | The brain: ESP32-S3, Arduino. Display, menus, profiles, key mappings, USB-MIDI, web UI and the module bus. | v0.5.0. The LCD build has run on the prototype; the OLED build hasn't been tried on hardware yet. |
+| [`BrainTest`](BrainTest/README.md) | Bring-up test for a newly soldered brain: pull-ups, solder bridges, the OLED, encoder, buttons and both side connectors, on the OLED and the serial monitor. | v1.0. Compiles; not yet run on hardware. |
 | [`Pico`](Pico/README.md) | Module simulator: a Raspberry Pi Pico 2 that acts as one or two modules, for testing the brain without module hardware. The module firmware grew out of it. | Has run on hardware with brain firmware 0.5.0. |
 | [`Fader`](Fader/README.md) | The Knob + Slider module (RP2040-Zero, Arduino): 2 encoders, 2 faders. | v0.1.0. Compiles; not yet run on hardware. |
 | [`Buttons`](Buttons/README.md) | The Button Matrix module (RP2040-Zero, Arduino): 4×4 keys. | v0.1.0. Compiles; not yet run on hardware. |

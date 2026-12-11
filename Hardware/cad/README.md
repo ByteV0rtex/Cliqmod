@@ -336,7 +336,9 @@ and don't crank them.
    magnets: right wall north out, left wall south out.
 3. **Top half:** display, encoder and buttons as in steps 1–4 above.
 4. **Base plate:** screw the perfboard onto its four posts with M2×4 and plug the DevKit in.
-5. **Close it** as in step 7 above.
+5. **Test it** before closing: check the board with a multimeter and flash the bring-up test,
+   as in [`Firmware/BrainTest`](../../Firmware/BrainTest/README.md). Then flash `Brain.ino`.
+6. **Close it** as in step 7 above.
 
 ### Knob + Slider
 

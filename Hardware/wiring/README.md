@@ -22,6 +22,10 @@ The pins match the firmware: [`Firmware/Brain`](../../Firmware/Brain/Brain.ino),
 [`Firmware/Buttons`](../../Firmware/Buttons/README.md). The cases are in
 [`Hardware/cad`](../cad/README.md).
 
+Once the brain's board is soldered, check it before the first power-up and flash the
+bring-up test: [`Firmware/BrainTest`](../../Firmware/BrainTest/README.md). It finds solder
+bridges, missing pull-ups and miswired controls before the real firmware goes on.
+
 The diagrams are generated, so edit the script rather than the SVGs:
 
 ```bash
